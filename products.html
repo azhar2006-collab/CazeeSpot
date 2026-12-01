@@ -7084,6 +7084,18 @@
       }
     }
 
+    function applyLiveProductList(nextProducts) {
+      if (!Array.isArray(nextProducts) || nextProducts.length === 0) return;
+      const normalized = nextProducts.map(normalizeProductItem).filter(Boolean);
+      const newSig = computeProductsSignature(normalized);
+      if (normalized.length > 0 && newSig !== lastProductsSignature) {
+        products.length = 0;
+        products.push(...normalized);
+        lastProductsSignature = newSig;
+        syncDynamicCatalogUI();
+      }
+    }
+
     async function loadLiveProducts(force = false) {
       const now = Date.now();
       if (isSyncingLiveProducts) return;
@@ -7094,8 +7106,8 @@
 
       const RAW_GITHUB_URL = 'https://raw.githubusercontent.com/azhar2006-collab/CazeeSpot/main/products.json?v=' + now;
       const LOCAL_FALLBACK_URL = 'products.json?v=' + now;
+      const API_FALLBACK_URL = 'https://api.github.com/repos/azhar2006-collab/CazeeSpot/contents/products.json?ref=main&t=' + now;
 
-      let nextProducts = null;
       let hasUnpublished = false;
       try {
         hasUnpublished = localStorage.getItem('crazeespot_has_unpublished') === 'true';
@@ -7108,53 +7120,78 @@
           if (adminStored) {
             const parsedAdmin = JSON.parse(adminStored);
             if (Array.isArray(parsedAdmin) && parsedAdmin.length > 0) {
-              nextProducts = parsedAdmin;
+              applyLiveProductList(parsedAdmin);
+              isSyncingLiveProducts = false;
+              return;
             }
           }
         } catch (e) {}
       }
 
-      if (!nextProducts) {
-        try {
-          nextProducts = await fetchJsonNoCache(RAW_GITHUB_URL, 6000);
-        } catch (err) {
-          console.warn('Direct raw fetch failed, trying local fallback', err);
-        }
+      let gotAuthoritativeGitHub = false;
+      let anyRemoteSuccess = false;
 
-        if (!nextProducts) {
+      try {
+        // Fetch raw GitHub and local GitHub Pages JSON in parallel so blocked raw hosts don't stall rendering
+        const localPromise = fetchJsonNoCache(LOCAL_FALLBACK_URL, 5000)
+          .then(data => {
+            if (data) {
+              anyRemoteSuccess = true;
+              if (!gotAuthoritativeGitHub) applyLiveProductList(data);
+            }
+            return data;
+          })
+          .catch(() => null);
+
+        const rawPromise = fetchJsonNoCache(RAW_GITHUB_URL, 5000)
+          .then(data => {
+            if (data) {
+              gotAuthoritativeGitHub = true;
+              anyRemoteSuccess = true;
+              applyLiveProductList(data);
+            }
+            return data;
+          })
+          .catch(() => null);
+
+        await Promise.all([localPromise, rawPromise]);
+
+        // If raw.githubusercontent.com failed (e.g. ISP block), query GitHub API raw as fast 0-second fallback
+        if (!gotAuthoritativeGitHub) {
           try {
-            nextProducts = await fetchJsonNoCache(LOCAL_FALLBACK_URL, 6000);
-          } catch (err) {
-            console.warn('Local products.json fallback failed', err);
-          }
+            const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            const timer = controller ? setTimeout(() => controller.abort(), 5000) : null;
+            const apiRes = await fetch(API_FALLBACK_URL, {
+              cache: 'no-store',
+              headers: { 'Accept': 'application/vnd.github.v3.raw' },
+              signal: controller ? controller.signal : undefined
+            });
+            if (timer) clearTimeout(timer);
+            if (apiRes.ok) {
+              const apiData = await apiRes.json();
+              if (Array.isArray(apiData) && apiData.length > 0) {
+                anyRemoteSuccess = true;
+                applyLiveProductList(apiData);
+              }
+            }
+          } catch (e) {}
         }
 
         // Offline fallback to cached admin products if network is unavailable
-        if (!nextProducts) {
+        if (!anyRemoteSuccess) {
           try {
             const adminStored = localStorage.getItem('crazeespot_admin_products');
             if (adminStored) {
               const parsedAdmin = JSON.parse(adminStored);
               if (Array.isArray(parsedAdmin) && parsedAdmin.length > 0) {
-                nextProducts = parsedAdmin;
+                applyLiveProductList(parsedAdmin);
               }
             }
           } catch (e) {}
         }
+      } finally {
+        isSyncingLiveProducts = false;
       }
-
-      if (Array.isArray(nextProducts) && nextProducts.length > 0) {
-        const normalized = nextProducts.map(normalizeProductItem).filter(Boolean);
-        const newSig = computeProductsSignature(normalized);
-        if (normalized.length > 0 && newSig !== lastProductsSignature) {
-          products.length = 0;
-          products.push(...normalized);
-          lastProductsSignature = newSig;
-          syncDynamicCatalogUI();
-        }
-      }
-
-      isSyncingLiveProducts = false;
     }
 
     const WHATSAPP_PHONE = '917397554214';

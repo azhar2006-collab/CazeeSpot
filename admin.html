@@ -1808,8 +1808,10 @@
     const SETTINGS_KEY = 'crazeespot_settings';
     const GH_CONFIG_KEY = 'crazeespot_gh_config';
     const UNPUBLISHED_KEY = 'crazeespot_has_unpublished';
+    const LAST_PUBLISHED_KEY = 'crazeespot_last_published_at';
 
     let hasUnpublishedChanges = localStorage.getItem(UNPUBLISHED_KEY) === 'true';
+    let isProcessingImage = false;
 
     // ── ALL 25 DEPARTMENTS ──
     const DEPT_MAP = {
@@ -6847,29 +6849,67 @@
       // If we already have unsaved local drafts or an active publish, don't overwrite them
       if (hasUnpublishedChanges || isPublishingToGitHub || pendingAutoPublish) return;
 
-      const RAW_URL = 'https://raw.githubusercontent.com/azhar2006-collab/CazeeSpot/main/products.json?v=' + Date.now();
-      const LOCAL_URL = 'products.json?v=' + Date.now();
+      const cfg = getGitHubConfig();
+      const repo = cfg.repo || 'azhar2006-collab/CazeeSpot';
+      const branch = cfg.branch || 'main';
+      const now = Date.now();
+      const RAW_URL = `https://raw.githubusercontent.com/${repo}/${branch}/products.json?v=${now}`;
+      const LOCAL_URL = `products.json?v=${now}`;
 
       let liveData = null;
-      try {
-        const res = await fetch(RAW_URL, { cache: 'no-store' });
-        if (res.ok) liveData = await res.json();
-      } catch(e) {}
+      let fromAuthoritativeGitHub = false;
 
-      if (!liveData) {
+      // 1. If token is available, read directly via authenticated GitHub API (0-second lag, bypasses CDN/Pages delay)
+      if (cfg.token) {
         try {
-          const res = await fetch(LOCAL_URL, { cache: 'no-store' });
-          if (res.ok) liveData = await res.json();
+          const res = await fetch(`https://api.github.com/repos/${repo}/contents/products.json?ref=${branch}&t=${now}`, {
+            cache: 'no-store',
+            headers: {
+              'Authorization': `Bearer ${cfg.token}`,
+              'Accept': 'application/vnd.github.v3.raw'
+            }
+          });
+          if (res.ok) {
+            liveData = await res.json();
+            fromAuthoritativeGitHub = true;
+          }
         } catch(e) {}
       }
 
+      // 2. Try raw.githubusercontent.com
+      if (!liveData) {
+        try {
+          const res = await fetch(RAW_URL, { cache: 'no-store' });
+          if (res.ok) {
+            liveData = await res.json();
+            fromAuthoritativeGitHub = true;
+          }
+        } catch(e) {}
+      }
+
+      // 3. Fallback to local GitHub Pages products.json ONLY if we didn't just publish within the last 2 minutes
+      //    (prevents GitHub Pages 30-60s build lag from overwriting a just-published product on refresh)
+      if (!liveData) {
+        const lastPub = parseInt(localStorage.getItem(LAST_PUBLISHED_KEY) || '0', 10);
+        const recentlyPublished = lastPub > 0 && (now - lastPub) < 120000;
+        if (!recentlyPublished) {
+          try {
+            const res = await fetch(LOCAL_URL, { cache: 'no-store' });
+            if (res.ok) liveData = await res.json();
+          } catch(e) {}
+        }
+      }
+
       if (Array.isArray(liveData) && liveData.length > 0 && !hasUnpublishedChanges && !isPublishingToGitHub && !pendingAutoPublish) {
-        products = liveData.map(p => ({ ...p, inStock: p.inStock !== false }));
-        saveProductsData(false); // save without marking unpublished
-        renderStats();
-        renderProductsTable();
-        renderOosTable();
-        renderCategoriesGrid();
+        const normalized = liveData.map(p => ({ ...p, inStock: p.inStock !== false }));
+        if (fromAuthoritativeGitHub || products.length === 0 || normalized.length >= products.length) {
+          products = normalized;
+          saveProductsData(false); // save without marking unpublished
+          renderStats();
+          renderProductsTable();
+          renderOosTable();
+          renderCategoriesGrid();
+        }
       }
     }
 
@@ -6885,6 +6925,8 @@
         const ghCfg = getGitHubConfig();
         if (ghCfg.autoPublish && ghCfg.token) {
           scheduleAutoPublish();
+        } else if (!ghCfg.token) {
+          showToast('⚠️', 'Saved locally only — click "Publish Now" & add GitHub token to publish to website!');
         }
       }
       renderStats();
@@ -7421,7 +7463,20 @@
         showToast('⚠️', 'Please select a valid image file');
         return;
       }
+      isProcessingImage = true;
+      const submitBtn = target === 'form' ? document.getElementById('formSubmitBtn') : document.querySelector('#editModal button[type="submit"]');
+      const prevBtnHtml = submitBtn ? submitBtn.innerHTML : '';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span class="spinner-sm"></span> Processing photo...';
+      }
+
       const applyDataUrl = (dataUrl) => {
+        isProcessingImage = false;
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = prevBtnHtml;
+        }
         if (target === 'form') {
           document.getElementById('form-image').value = dataUrl;
           document.getElementById('uploadPreviewBox').style.display = 'flex';
@@ -7436,6 +7491,14 @@
       };
 
       const reader = new FileReader();
+      reader.onerror = function() {
+        isProcessingImage = false;
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = prevBtnHtml;
+        }
+        showToast('⚠️', 'Failed to read selected photo');
+      };
       reader.onload = function(event) {
         const rawDataUrl = event.target.result;
         if (file.type === 'image/svg+xml') {
@@ -7987,7 +8050,12 @@
       };
       try {
         const saved = JSON.parse(localStorage.getItem(GH_CONFIG_KEY) || '{}');
-        return { ...defaultCfg, ...saved };
+        const merged = { ...defaultCfg, ...saved };
+        // Ensure legacy configs saved before auto-publish defaulted to true still auto-publish unless explicitly turned off in Settings
+        if (!saved.autoPublishExplicit) {
+          merged.autoPublish = true;
+        }
+        return merged;
       } catch(e) {
         return defaultCfg;
       }
@@ -8030,7 +8098,7 @@
       const token = (document.getElementById('setGhToken')?.value || '').trim();
       const autoPublish = document.getElementById('setAutoPublish')?.checked || false;
 
-      saveGitHubConfig({ repo, branch, token, autoPublish });
+      saveGitHubConfig({ repo, branch, token, autoPublish, autoPublishExplicit: true });
       showToast('✅', 'GitHub sync configuration saved!');
       updateSettingsPageGitHubUI();
     }
@@ -8209,6 +8277,7 @@
         document.getElementById('modalPubStatusTitle').textContent = '🎉 Successfully Published to Live Website!';
         document.getElementById('modalPubSpinner').style.display = 'none';
 
+        localStorage.setItem(LAST_PUBLISHED_KEY, String(Date.now()));
         if (!pendingAutoPublish) {
           setUnpublishedChanges(false);
         }
@@ -8326,6 +8395,7 @@
 
         await commitCatalogToGitHub(repo, branch, cfg.token, msg);
 
+        localStorage.setItem(LAST_PUBLISHED_KEY, String(Date.now()));
         if (!pendingAutoPublish) {
           setUnpublishedChanges(false);
           logActivity('green', `Auto-published ${products.length} products live to all devices`);
