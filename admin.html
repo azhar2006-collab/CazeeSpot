@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <title>CrazeeSpot Admin Panel | Manage Products, Stock & Pricing</title>
   <meta name="robots" content="noindex, nofollow" />
   <link rel="icon" type="image/png" href="favicon.png" />
@@ -1201,12 +1204,12 @@
 
                   <!-- Prices -->
                   <div class="form-group">
-                    <label>Sale Price (₹) <span class="req">*</span></label>
-                    <input type="number" id="form-price" class="form-control" placeholder="499" min="1" required oninput="updateLivePreview()" />
+                    <label>Sale Price (₹)</label>
+                    <input type="number" id="form-price" class="form-control" placeholder="Optional (leave blank to hide price)" min="0" oninput="updateLivePreview()" />
                   </div>
                   <div class="form-group">
                     <label>Original / MRP Price (₹)</label>
-                    <input type="number" id="form-origPrice" class="form-control" placeholder="999" min="1" oninput="updateLivePreview()" />
+                    <input type="number" id="form-origPrice" class="form-control" placeholder="Optional" min="0" oninput="updateLivePreview()" />
                   </div>
 
                   <!-- Badge & Material -->
@@ -1300,8 +1303,8 @@
                     <div class="preview-desc" id="livePreviewDesc">Personalized custom handcrafted gift product.</div>
                     <div class="preview-footer">
                       <div>
-                        <span class="preview-price" id="livePreviewPrice">₹499</span>
-                        <span class="preview-price-old" id="livePreviewOrigPrice">₹999</span>
+                        <span class="preview-price" id="livePreviewPrice"></span>
+                        <span class="preview-price-old" id="livePreviewOrigPrice"></span>
                       </div>
                       <span class="toggle-text in" id="livePreviewStock">● In Stock</span>
                     </div>
@@ -1611,12 +1614,12 @@
             </div>
 
             <div class="form-group">
-              <label>Sale Price (₹) <span class="req">*</span></label>
-              <input type="number" id="edit-price" class="form-control" min="1" required />
+              <label>Sale Price (₹)</label>
+              <input type="number" id="edit-price" class="form-control" placeholder="Leave blank to hide price" min="0" />
             </div>
             <div class="form-group">
               <label>Original MRP (₹)</label>
-              <input type="number" id="edit-origPrice" class="form-control" min="1" />
+              <input type="number" id="edit-origPrice" class="form-control" placeholder="Optional" min="0" />
             </div>
 
             <div class="form-group">
@@ -1847,6 +1850,9 @@
     let currentSearchTerm = '';
     let deleteTargetId = null;
     let pendingActionCallback = null;
+    let isPublishingToGitHub = false;
+    let pendingAutoPublish = false;
+    let autoPublishTimer = null;
 
     // ── BASE PRODUCTS DATABASE (All 307 Items) ──
     const BASE_PRODUCTS = [
@@ -1862,8 +1868,8 @@
     "material": "Stainless Metal",
     "customizable": "Name + Jersey Number",
     "placeholder": "e.g. Dhoni 07 or Azhar 10",
-    "price": 149,
-    "origPrice": 299,
+    "price": null,
+    "origPrice": null,
     "deptName": "Custom Keychain"
   },
   {
@@ -1878,8 +1884,8 @@
     "material": "Premium Metal",
     "customizable": "Full Name",
     "placeholder": "e.g. CA Syed Azhar",
-    "price": 149,
-    "origPrice": 299,
+    "price": null,
+    "origPrice": null,
     "deptName": "Custom Keychain"
   },
   {
@@ -1894,8 +1900,8 @@
     "material": "Clear Acrylic Album",
     "customizable": "Send Photos on WhatsApp",
     "placeholder": "e.g. Couple / Friends Memory Photos",
-    "price": 149,
-    "origPrice": 299,
+    "price": null,
+    "origPrice": null,
     "deptName": "Custom Keychain"
   },
   {
@@ -1910,8 +1916,8 @@
     "material": "Durable Metal & Polymer",
     "customizable": "Initials or Name",
     "placeholder": "e.g. RK or Azhar",
-    "price": 149,
-    "origPrice": 299,
+    "price": null,
+    "origPrice": null,
     "deptName": "Custom Keychain"
   },
   {
@@ -1926,8 +1932,8 @@
     "material": "Glossy Acrylic",
     "customizable": "Text + Logo / Batch",
     "placeholder": "e.g. 1970-72 PDC Batch or Team Name",
-    "price": 149,
-    "origPrice": 299,
+    "price": null,
+    "origPrice": null,
     "deptName": "Custom Keychain"
   },
   {
@@ -1942,8 +1948,8 @@
     "material": "Natural Birch Wood",
     "customizable": "Family Name / Quote",
     "placeholder": "e.g. The Hussain Family or Custom Quote",
-    "price": 149,
-    "origPrice": 299,
+    "price": null,
+    "origPrice": null,
     "deptName": "Custom Keychain"
   },
   {
@@ -1958,8 +1964,8 @@
     "material": "Hardwood",
     "customizable": "Car Brand / Custom Logo",
     "placeholder": "e.g. Mazda, BMW, Hyundai, etc.",
-    "price": 149,
-    "origPrice": 299,
+    "price": null,
+    "origPrice": null,
     "deptName": "Custom Keychain"
   },
   {
@@ -1974,8 +1980,8 @@
     "material": "Black Coated Steel",
     "customizable": "Business / Personal Text",
     "placeholder": "e.g. Company Name, Phone, Blood Group",
-    "price": 149,
-    "origPrice": 299,
+    "price": null,
+    "origPrice": null,
     "deptName": "Custom Keychain"
   },
   {
@@ -1990,8 +1996,8 @@
     "material": "Silver Chrome Metal",
     "customizable": "House Name / Number",
     "placeholder": "e.g. Our Sweet Home 2026 or Flat 402",
-    "price": 149,
-    "origPrice": 299,
+    "price": null,
+    "origPrice": null,
     "deptName": "Custom Keychain"
   },
   {
@@ -2006,8 +2012,8 @@
     "material": "Acrylic Cutout",
     "customizable": "Car Model + Number Plate",
     "placeholder": "e.g. Innova - OD 02 CC 3665",
-    "price": 149,
-    "origPrice": 299,
+    "price": null,
+    "origPrice": null,
     "deptName": "Custom Keychain"
   },
   {
@@ -2022,8 +2028,8 @@
     "material": "Flexible Rubber PVC",
     "customizable": "Your First Name",
     "placeholder": "e.g. Kathira or Sneha",
-    "price": 149,
-    "origPrice": 299,
+    "price": null,
+    "origPrice": null,
     "deptName": "Custom Keychain"
   },
   {
@@ -2038,8 +2044,8 @@
     "material": "Metal Locket",
     "customizable": "Inside Photos + Name",
     "placeholder": "Send 2 photos on WhatsApp after order",
-    "price": 149,
-    "origPrice": 299,
+    "price": null,
+    "origPrice": null,
     "deptName": "Custom Keychain"
   },
   {
@@ -2054,8 +2060,8 @@
     "material": "Crystal Acrylic",
     "customizable": "Song Title + Artist + Photo",
     "placeholder": "e.g. Kesariya - Arijit Singh",
-    "price": 149,
-    "origPrice": 299,
+    "price": null,
+    "origPrice": null,
     "deptName": "Custom Keychain"
   },
   {
@@ -2070,8 +2076,8 @@
     "material": "Laminated Acrylic",
     "customizable": "Rider Name + Plate Number",
     "placeholder": "e.g. NITESH - MH 35 P 4173",
-    "price": 149,
-    "origPrice": 299,
+    "price": null,
+    "origPrice": null,
     "deptName": "Custom Keychain"
   },
   {
@@ -2086,8 +2092,8 @@
     "material": "Stainless Steel Bar",
     "customizable": "Portrait Sketch / Eyes",
     "placeholder": "Send portrait photo via WhatsApp",
-    "price": 149,
-    "origPrice": 299,
+    "price": null,
+    "origPrice": null,
     "deptName": "Custom Keychain"
   },
   {
@@ -2102,8 +2108,8 @@
     "material": "Polished Stainless Steel",
     "customizable": "Song Name + Side B Quote",
     "placeholder": "e.g. Fortis Fortuna Adiuvat",
-    "price": 149,
-    "origPrice": 299,
+    "price": null,
+    "origPrice": null,
     "deptName": "Custom Keychain"
   },
   {
@@ -2118,8 +2124,8 @@
     "material": "Laser-Cut Steel",
     "customizable": "Name of CA",
     "placeholder": "e.g. ANKIT DUTT",
-    "price": 149,
-    "origPrice": 299,
+    "price": null,
+    "origPrice": null,
     "deptName": "Custom Keychain"
   },
   {
@@ -2134,8 +2140,8 @@
     "material": "Zinc Alloy Chrome",
     "customizable": "Role / Special Title",
     "placeholder": "e.g. Best Officer Ever or Super Dad",
-    "price": 149,
-    "origPrice": 299,
+    "price": null,
+    "origPrice": null,
     "deptName": "Custom Keychain"
   },
   {
@@ -2150,8 +2156,8 @@
     "material": "Surgical Stainless Steel",
     "customizable": "Doctor's Name",
     "placeholder": "e.g. Dr. Trisha MBBS",
-    "price": 149,
-    "origPrice": 299,
+    "price": null,
+    "origPrice": null,
     "deptName": "Custom Keychain"
   },
   {
@@ -2166,8 +2172,8 @@
     "material": "Double-Sided Acrylic",
     "customizable": "Player Name / Fan Message",
     "placeholder": "e.g. Dhoni 7 or Kohli 18",
-    "price": 149,
-    "origPrice": 299,
+    "price": null,
+    "origPrice": null,
     "deptName": "Custom Keychain"
   },
   {
@@ -2182,8 +2188,8 @@
     "material": "Dual Layer Acrylic",
     "customizable": "Any Name / Nickname",
     "placeholder": "e.g. Maddy or Tanya",
-    "price": 149,
-    "origPrice": 299,
+    "price": null,
+    "origPrice": null,
     "deptName": "Custom Keychain"
   },
   {
@@ -2198,8 +2204,8 @@
     "material": "Rose-Gold & Silver Metal",
     "customizable": "Both Names + Date",
     "placeholder": "e.g. Vikas ♥ Jethi",
-    "price": 149,
-    "origPrice": 299,
+    "price": null,
+    "origPrice": null,
     "deptName": "Custom Keychain"
   },
   {
@@ -2214,8 +2220,8 @@
     "material": "Crystal Acrylic + Pine Wood",
     "customizable": "Kids Photo + Base Quote",
     "placeholder": "e.g. Sibling Love · Bond Forever",
-    "price": 499,
-    "origPrice": 999,
+    "price": null,
+    "origPrice": null,
     "deptName": "Caricature Wooden Stand"
   },
   {
@@ -2230,8 +2236,8 @@
     "material": "Acrylic Cutout + Solid Wood",
     "customizable": "Kids Photo + Base Text",
     "placeholder": "e.g. Partner in crime · Siblings forever",
-    "price": 499,
-    "origPrice": 999,
+    "price": null,
+    "origPrice": null,
     "deptName": "Caricature Wooden Stand"
   },
   {
@@ -2246,8 +2252,8 @@
     "material": "Acrylic + Hardwood Base",
     "customizable": "Couple Names + Photo",
     "placeholder": "e.g. Yatika ♥ Arun",
-    "price": 499,
-    "origPrice": 999,
+    "price": null,
+    "origPrice": null,
     "deptName": "Caricature Wooden Stand"
   },
   {
@@ -2262,8 +2268,8 @@
     "material": "Acrylic + Pine Block",
     "customizable": "Couple Photo + Custom Message",
     "placeholder": "e.g. Decade of togetherness last forever",
-    "price": 499,
-    "origPrice": 999,
+    "price": null,
+    "origPrice": null,
     "deptName": "Caricature Wooden Stand"
   },
   {
@@ -2278,8 +2284,8 @@
     "material": "Acrylic + Wood",
     "customizable": "Lawyer Photo + Name",
     "placeholder": "e.g. Future Lawyer (Your Name)",
-    "price": 499,
-    "origPrice": 999,
+    "price": null,
+    "origPrice": null,
     "deptName": "Caricature Wooden Stand"
   },
   {
@@ -2294,8 +2300,8 @@
     "material": "Acrylic + Solid Wood",
     "customizable": "Rider Name + Bike No. + Photo",
     "placeholder": "e.g. Balu · TN 66 AK 8813",
-    "price": 499,
-    "origPrice": 999,
+    "price": null,
+    "origPrice": null,
     "deptName": "Caricature Wooden Stand"
   },
   {
@@ -2310,8 +2316,8 @@
     "material": "Acrylic + Solid Wood",
     "customizable": "Both Partner Names + Photo",
     "placeholder": "e.g. Snow ♥ Alex",
-    "price": 499,
-    "origPrice": 999,
+    "price": null,
+    "origPrice": null,
     "deptName": "Caricature Wooden Stand"
   },
   {
@@ -2326,8 +2332,8 @@
     "material": "Acrylic + Pine Block",
     "customizable": "Couple Names + Wedding Date",
     "placeholder": "e.g. Sundar ♥ Malar",
-    "price": 499,
-    "origPrice": 999,
+    "price": null,
+    "origPrice": null,
     "deptName": "Caricature Wooden Stand"
   },
   {
@@ -2342,8 +2348,8 @@
     "material": "Acrylic Cutout Stand",
     "customizable": "Rider Photo + Custom Base Text",
     "placeholder": "e.g. Ride Queen / Sneha",
-    "price": 499,
-    "origPrice": 999,
+    "price": null,
+    "origPrice": null,
     "deptName": "Caricature Wooden Stand"
   },
   {
@@ -2358,8 +2364,8 @@
     "material": "Acrylic + Wood Base",
     "customizable": "Friends Photo + Custom Quote",
     "placeholder": "e.g. Siragadipom Naanga or 3 Idiots",
-    "price": 499,
-    "origPrice": 999,
+    "price": null,
+    "origPrice": null,
     "deptName": "Caricature Wooden Stand"
   },
   {
@@ -2374,8 +2380,8 @@
     "material": "Acrylic Cutout Stand",
     "customizable": "Chef Name + Portrait Photo",
     "placeholder": "e.g. Chef Ramachun or Master Chef",
-    "price": 499,
-    "origPrice": 999,
+    "price": null,
+    "origPrice": null,
     "deptName": "Caricature Wooden Stand"
   },
   {
@@ -2390,8 +2396,8 @@
     "material": "Acrylic Cutout Stand",
     "customizable": "Sisters Photo + Custom Message",
     "placeholder": "e.g. Forever Cherished / My Sister My World",
-    "price": 499,
-    "origPrice": 999,
+    "price": null,
+    "origPrice": null,
     "deptName": "Caricature Wooden Stand"
   },
   {
@@ -2406,8 +2412,8 @@
     "material": "Acrylic + Solid Wood",
     "customizable": "Father & Daughter Photo + Base Text",
     "placeholder": "e.g. Daddy Girl or Best Dad Ever",
-    "price": 499,
-    "origPrice": 999,
+    "price": null,
+    "origPrice": null,
     "deptName": "Caricature Wooden Stand"
   },
   {
@@ -2422,8 +2428,8 @@
     "material": "Acrylic + Pine Base",
     "customizable": "Face Photo + Auto Name + Base Name",
     "placeholder": "e.g. Pranav / Rajesh Aishwarya",
-    "price": 499,
-    "origPrice": 999,
+    "price": null,
+    "origPrice": null,
     "deptName": "Caricature Wooden Stand"
   },
   {
@@ -2438,8 +2444,8 @@
     "material": "Crystal Acrylic Cutout",
     "customizable": "Rider Photo + Custom Text",
     "placeholder": "e.g. Royal Enfield Biker / Azhar",
-    "price": 499,
-    "origPrice": 999,
+    "price": null,
+    "origPrice": null,
     "deptName": "Caricature Wooden Stand"
   },
   {
@@ -2454,8 +2460,8 @@
     "material": "Acrylic + Solid Wood",
     "customizable": "Family Photo + Birthday Girl/Boy Name",
     "placeholder": "e.g. Happy Birthday Benita",
-    "price": 499,
-    "origPrice": 999,
+    "price": null,
+    "origPrice": null,
     "deptName": "Caricature Wooden Stand"
   },
   {
@@ -2470,8 +2476,8 @@
     "material": "Acrylic + Wood Base",
     "customizable": "Rider Face Photo + Birthday / Name Message",
     "placeholder": "e.g. Happy Birthday My Dear ♥",
-    "price": 499,
-    "origPrice": 999,
+    "price": null,
+    "origPrice": null,
     "deptName": "Caricature Wooden Stand"
   },
   {
@@ -2487,8 +2493,8 @@
     "material": "Cast Optical Acrylic + Metal Standoff Studs",
     "customizable": "Photo Collage + Poem / Title Dedication",
     "placeholder": "e.g. Happy Memories / Special Dedication",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 41,
@@ -2503,8 +2509,8 @@
     "material": "Cast Optical Acrylic + Metal Standoff Studs",
     "customizable": "Photo Collage + Poem / Title Dedication",
     "placeholder": "e.g. Happy Memories / Special Dedication",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 42,
@@ -2519,8 +2525,8 @@
     "material": "Cast Optical Acrylic + Metal Standoff Studs",
     "customizable": "Photo Collage + Poem / Title Dedication",
     "placeholder": "e.g. Happy Memories / Special Dedication",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 43,
@@ -2535,8 +2541,8 @@
     "material": "Cast Optical Acrylic + Metal Standoff Studs",
     "customizable": "Photo Collage + Poem / Title Dedication",
     "placeholder": "e.g. Happy Memories / Special Dedication",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 44,
@@ -2551,8 +2557,8 @@
     "material": "Engineered Wood / Acrylic + Silent Quartz Movement",
     "customizable": "Family/Couple Photos + Names & Date",
     "placeholder": "e.g. Rahul & Sneha · 12-12-2023",
-    "price": 699,
-    "origPrice": 1399
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 45,
@@ -2567,8 +2573,8 @@
     "material": "Engineered Wood / Acrylic + Silent Quartz Movement",
     "customizable": "Family/Couple Photos + Names & Date",
     "placeholder": "e.g. Rahul & Sneha · 12-12-2023",
-    "price": 699,
-    "origPrice": 1399
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 46,
@@ -2583,8 +2589,8 @@
     "material": "Engineered Wood / Acrylic + Silent Quartz Movement",
     "customizable": "Family/Couple Photos + Names & Date",
     "placeholder": "e.g. Rahul & Sneha · 12-12-2023",
-    "price": 699,
-    "origPrice": 1399
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 47,
@@ -2599,8 +2605,8 @@
     "material": "Engineered Wood / Acrylic + Silent Quartz Movement",
     "customizable": "Family/Couple Photos + Names & Date",
     "placeholder": "e.g. Rahul & Sneha · 12-12-2023",
-    "price": 699,
-    "origPrice": 1399
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 48,
@@ -2615,8 +2621,8 @@
     "material": "Engineered Wood / Acrylic + Silent Quartz Movement",
     "customizable": "Family/Couple Photos + Names & Date",
     "placeholder": "e.g. Rahul & Sneha · 12-12-2023",
-    "price": 699,
-    "origPrice": 1399
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 49,
@@ -2631,8 +2637,8 @@
     "material": "Engineered Wood / Acrylic + Silent Quartz Movement",
     "customizable": "Family/Couple Photos + Names & Date",
     "placeholder": "e.g. Rahul & Sneha · 12-12-2023",
-    "price": 699,
-    "origPrice": 1399
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 50,
@@ -2647,8 +2653,8 @@
     "material": "Engineered Wood / Acrylic + Silent Quartz Movement",
     "customizable": "Family/Couple Photos + Names & Date",
     "placeholder": "e.g. Rahul & Sneha · 12-12-2023",
-    "price": 699,
-    "origPrice": 1399
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 51,
@@ -2663,8 +2669,8 @@
     "material": "Engineered Wood / Acrylic + Silent Quartz Movement",
     "customizable": "Family/Couple Photos + Names & Date",
     "placeholder": "e.g. Rahul & Sneha · 12-12-2023",
-    "price": 699,
-    "origPrice": 1399
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 52,
@@ -2679,8 +2685,8 @@
     "material": "Engineered Wood / Acrylic + Silent Quartz Movement",
     "customizable": "Family/Couple Photos + Names & Date",
     "placeholder": "e.g. Rahul & Sneha · 12-12-2023",
-    "price": 699,
-    "origPrice": 1399
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 53,
@@ -2695,8 +2701,8 @@
     "material": "Engineered Wood / Acrylic + Silent Quartz Movement",
     "customizable": "Family/Couple Photos + Names & Date",
     "placeholder": "e.g. Rahul & Sneha · 12-12-2023",
-    "price": 699,
-    "origPrice": 1399
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 54,
@@ -2711,8 +2717,8 @@
     "material": "Engineered Wood / Acrylic + Silent Quartz Movement",
     "customizable": "Family/Couple Photos + Names & Date",
     "placeholder": "e.g. Rahul & Sneha · 12-12-2023",
-    "price": 699,
-    "origPrice": 1399
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 55,
@@ -2727,8 +2733,8 @@
     "material": "Engineered Wood / Acrylic + Silent Quartz Movement",
     "customizable": "Family/Couple Photos + Names & Date",
     "placeholder": "e.g. Rahul & Sneha · 12-12-2023",
-    "price": 699,
-    "origPrice": 1399
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 56,
@@ -2743,8 +2749,8 @@
     "material": "Engineered Wood / Acrylic + Silent Quartz Movement",
     "customizable": "Family/Couple Photos + Names & Date",
     "placeholder": "e.g. Rahul & Sneha · 12-12-2023",
-    "price": 699,
-    "origPrice": 1399
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 57,
@@ -2759,8 +2765,8 @@
     "material": "Engineered Wood / Acrylic + Silent Quartz Movement",
     "customizable": "Family/Couple Photos + Names & Date",
     "placeholder": "e.g. Rahul & Sneha · 12-12-2023",
-    "price": 699,
-    "origPrice": 1399
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 58,
@@ -2775,8 +2781,8 @@
     "material": "Engineered Wood / Acrylic + Silent Quartz Movement",
     "customizable": "Family/Couple Photos + Names & Date",
     "placeholder": "e.g. Rahul & Sneha · 12-12-2023",
-    "price": 699,
-    "origPrice": 1399
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 59,
@@ -2791,8 +2797,8 @@
     "material": "Deluxe Gift Box + Satin Ribbon + Premium Assortments",
     "customizable": "Recipient Name + Custom Greeting Card Note",
     "placeholder": "e.g. Happy Birthday Vignesh! Love from Priya",
-    "price": 1299,
-    "origPrice": 2499
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 60,
@@ -2807,8 +2813,8 @@
     "material": "Deluxe Gift Box + Satin Ribbon + Premium Assortments",
     "customizable": "Recipient Name + Custom Greeting Card Note",
     "placeholder": "e.g. Happy Birthday Vignesh! Love from Priya",
-    "price": 1299,
-    "origPrice": 2499
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 61,
@@ -2823,8 +2829,8 @@
     "material": "Deluxe Gift Box + Satin Ribbon + Premium Assortments",
     "customizable": "Recipient Name + Custom Greeting Card Note",
     "placeholder": "e.g. Happy Birthday Vignesh! Love from Priya",
-    "price": 1299,
-    "origPrice": 2499
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 62,
@@ -2839,8 +2845,8 @@
     "material": "Deluxe Gift Box + Satin Ribbon + Premium Assortments",
     "customizable": "Recipient Name + Custom Greeting Card Note",
     "placeholder": "e.g. Happy Birthday Vignesh! Love from Priya",
-    "price": 1299,
-    "origPrice": 2499
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 63,
@@ -2855,8 +2861,8 @@
     "material": "Deluxe Gift Box + Satin Ribbon + Premium Assortments",
     "customizable": "Recipient Name + Custom Greeting Card Note",
     "placeholder": "e.g. Happy Birthday Vignesh! Love from Priya",
-    "price": 1299,
-    "origPrice": 2499
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 64,
@@ -2871,8 +2877,8 @@
     "material": "Deluxe Gift Box + Satin Ribbon + Premium Assortments",
     "customizable": "Recipient Name + Custom Greeting Card Note",
     "placeholder": "e.g. Happy Birthday Vignesh! Love from Priya",
-    "price": 1299,
-    "origPrice": 2499
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 65,
@@ -2887,8 +2893,8 @@
     "material": "Deluxe Gift Box + Satin Ribbon + Premium Assortments",
     "customizable": "Recipient Name + Custom Greeting Card Note",
     "placeholder": "e.g. Happy Birthday Vignesh! Love from Priya",
-    "price": 1299,
-    "origPrice": 2499
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 66,
@@ -2903,8 +2909,8 @@
     "material": "Clear Acrylic Shadowbox + 3D Diorama & Floral Turf",
     "customizable": "Couple/Solo Photos + Custom Message / Names",
     "placeholder": "e.g. Karthik & Deepika · Forever Together",
-    "price": 699,
-    "origPrice": 1499
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 67,
@@ -2919,8 +2925,8 @@
     "material": "Clear Acrylic Shadowbox + 3D Diorama & Floral Turf",
     "customizable": "Couple/Solo Photos + Custom Message / Names",
     "placeholder": "e.g. Karthik & Deepika · Forever Together",
-    "price": 699,
-    "origPrice": 1499
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 68,
@@ -2935,8 +2941,8 @@
     "material": "Clear Acrylic Shadowbox + 3D Diorama & Floral Turf",
     "customizable": "Couple/Solo Photos + Custom Message / Names",
     "placeholder": "e.g. Karthik & Deepika · Forever Together",
-    "price": 699,
-    "origPrice": 1499
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 69,
@@ -2951,8 +2957,8 @@
     "material": "Clear Acrylic Shadowbox + 3D Diorama & Floral Turf",
     "customizable": "Couple/Solo Photos + Custom Message / Names",
     "placeholder": "e.g. Karthik & Deepika · Forever Together",
-    "price": 699,
-    "origPrice": 1499
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 70,
@@ -2967,8 +2973,8 @@
     "material": "Clear Acrylic Shadowbox + 3D Diorama & Floral Turf",
     "customizable": "Couple/Solo Photos + Custom Message / Names",
     "placeholder": "e.g. Karthik & Deepika · Forever Together",
-    "price": 699,
-    "origPrice": 1499
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 71,
@@ -2983,8 +2989,8 @@
     "material": "Clear Acrylic Shadowbox + 3D Diorama & Floral Turf",
     "customizable": "Couple/Solo Photos + Custom Message / Names",
     "placeholder": "e.g. Karthik & Deepika · Forever Together",
-    "price": 699,
-    "origPrice": 1499
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 72,
@@ -2999,8 +3005,8 @@
     "material": "Clear Acrylic Shadowbox + 3D Diorama & Floral Turf",
     "customizable": "Couple/Solo Photos + Custom Message / Names",
     "placeholder": "e.g. Karthik & Deepika · Forever Together",
-    "price": 699,
-    "origPrice": 1499
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 73,
@@ -3015,8 +3021,8 @@
     "material": "Clear Acrylic Shadowbox + 3D Diorama & Floral Turf",
     "customizable": "Couple/Solo Photos + Custom Message / Names",
     "placeholder": "e.g. Karthik & Deepika · Forever Together",
-    "price": 699,
-    "origPrice": 1499
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 74,
@@ -3031,8 +3037,8 @@
     "material": "Clear Acrylic Shadowbox + 3D Diorama & Floral Turf",
     "customizable": "Couple/Solo Photos + Custom Message / Names",
     "placeholder": "e.g. Karthik & Deepika · Forever Together",
-    "price": 699,
-    "origPrice": 1499
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 75,
@@ -3047,8 +3053,8 @@
     "material": "Clear Acrylic Shadowbox + 3D Diorama & Floral Turf",
     "customizable": "Couple/Solo Photos + Custom Message / Names",
     "placeholder": "e.g. Karthik & Deepika · Forever Together",
-    "price": 699,
-    "origPrice": 1499
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 76,
@@ -3063,8 +3069,8 @@
     "material": "Clear Acrylic Shadowbox + 3D Diorama & Floral Turf",
     "customizable": "Couple/Solo Photos + Custom Message / Names",
     "placeholder": "e.g. Karthik & Deepika · Forever Together",
-    "price": 699,
-    "origPrice": 1499
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 77,
@@ -3079,8 +3085,8 @@
     "material": "Clear Acrylic Shadowbox + 3D Diorama & Floral Turf",
     "customizable": "Couple/Solo Photos + Custom Message / Names",
     "placeholder": "e.g. Karthik & Deepika · Forever Together",
-    "price": 699,
-    "origPrice": 1499
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 78,
@@ -3095,8 +3101,8 @@
     "material": "Clear Acrylic Shadowbox + 3D Diorama & Floral Turf",
     "customizable": "Couple/Solo Photos + Custom Message / Names",
     "placeholder": "e.g. Karthik & Deepika · Forever Together",
-    "price": 699,
-    "origPrice": 1499
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 79,
@@ -3111,8 +3117,8 @@
     "material": "Clear Acrylic Shadowbox + 3D Diorama & Floral Turf",
     "customizable": "Couple/Solo Photos + Custom Message / Names",
     "placeholder": "e.g. Karthik & Deepika · Forever Together",
-    "price": 699,
-    "origPrice": 1499
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 80,
@@ -3127,8 +3133,8 @@
     "material": "High-Gloss Cast Acrylic / Teak Wood + 3D Golden Mirror Lettering",
     "customizable": "Family/House Name + Flat / House Number + Motif",
     "placeholder": "e.g. Khullar's · 153-C / The Sharmas",
-    "price": 899,
-    "origPrice": 1799
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 81,
@@ -3143,8 +3149,8 @@
     "material": "High-Gloss Cast Acrylic / Teak Wood + 3D Golden Mirror Lettering",
     "customizable": "Family/House Name + Flat / House Number + Motif",
     "placeholder": "e.g. Khullar's · 153-C / The Sharmas",
-    "price": 899,
-    "origPrice": 1799
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 82,
@@ -3159,8 +3165,8 @@
     "material": "High-Gloss Cast Acrylic / Teak Wood + 3D Golden Mirror Lettering",
     "customizable": "Family/House Name + Flat / House Number + Motif",
     "placeholder": "e.g. Khullar's · 153-C / The Sharmas",
-    "price": 899,
-    "origPrice": 1799
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 83,
@@ -3175,8 +3181,8 @@
     "material": "High-Gloss Cast Acrylic / Teak Wood + 3D Golden Mirror Lettering",
     "customizable": "Family/House Name + Flat / House Number + Motif",
     "placeholder": "e.g. Khullar's · 153-C / The Sharmas",
-    "price": 899,
-    "origPrice": 1799
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 84,
@@ -3191,8 +3197,8 @@
     "material": "High-Gloss Cast Acrylic / Teak Wood + 3D Golden Mirror Lettering",
     "customizable": "Family/House Name + Flat / House Number + Motif",
     "placeholder": "e.g. Khullar's · 153-C / The Sharmas",
-    "price": 899,
-    "origPrice": 1799
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 85,
@@ -3207,8 +3213,8 @@
     "material": "High-Gloss Cast Acrylic / Teak Wood + 3D Golden Mirror Lettering",
     "customizable": "Family/House Name + Flat / House Number + Motif",
     "placeholder": "e.g. Khullar's · 153-C / The Sharmas",
-    "price": 899,
-    "origPrice": 1799
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 86,
@@ -3223,8 +3229,8 @@
     "material": "High-Gloss Cast Acrylic / Teak Wood + 3D Golden Mirror Lettering",
     "customizable": "Family/House Name + Flat / House Number + Motif",
     "placeholder": "e.g. Khullar's · 153-C / The Sharmas",
-    "price": 899,
-    "origPrice": 1799
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 87,
@@ -3239,8 +3245,8 @@
     "material": "High-Gloss Cast Acrylic / Teak Wood + 3D Golden Mirror Lettering",
     "customizable": "Family/House Name + Flat / House Number + Motif",
     "placeholder": "e.g. Khullar's · 153-C / The Sharmas",
-    "price": 899,
-    "origPrice": 1799
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 88,
@@ -3255,8 +3261,8 @@
     "material": "High-Gloss Cast Acrylic / Teak Wood + 3D Golden Mirror Lettering",
     "customizable": "Family/House Name + Flat / House Number + Motif",
     "placeholder": "e.g. Khullar's · 153-C / The Sharmas",
-    "price": 899,
-    "origPrice": 1799
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 89,
@@ -3271,8 +3277,8 @@
     "material": "High-Gloss Cast Acrylic / Teak Wood + 3D Golden Mirror Lettering",
     "customizable": "Family/House Name + Flat / House Number + Motif",
     "placeholder": "e.g. Khullar's · 153-C / The Sharmas",
-    "price": 899,
-    "origPrice": 1799
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 90,
@@ -3287,8 +3293,8 @@
     "material": "High-Gloss Cast Acrylic / Teak Wood + 3D Golden Mirror Lettering",
     "customizable": "Family/House Name + Flat / House Number + Motif",
     "placeholder": "e.g. Khullar's · 153-C / The Sharmas",
-    "price": 899,
-    "origPrice": 1799
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 91,
@@ -3303,8 +3309,8 @@
     "material": "High-Gloss Cast Acrylic / Teak Wood + 3D Golden Mirror Lettering",
     "customizable": "Family/House Name + Flat / House Number + Motif",
     "placeholder": "e.g. Khullar's · 153-C / The Sharmas",
-    "price": 899,
-    "origPrice": 1799
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 92,
@@ -3319,8 +3325,8 @@
     "material": "High-Gloss Cast Acrylic / Teak Wood + 3D Golden Mirror Lettering",
     "customizable": "Family/House Name + Flat / House Number + Motif",
     "placeholder": "e.g. Khullar's · 153-C / The Sharmas",
-    "price": 899,
-    "origPrice": 1799
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 93,
@@ -3335,8 +3341,8 @@
     "material": "High-Gloss Cast Acrylic / Teak Wood + 3D Golden Mirror Lettering",
     "customizable": "Family/House Name + Flat / House Number + Motif",
     "placeholder": "e.g. Khullar's · 153-C / The Sharmas",
-    "price": 899,
-    "origPrice": 1799
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 94,
@@ -3351,8 +3357,8 @@
     "material": "High-Gloss Cast Acrylic / Teak Wood + 3D Golden Mirror Lettering",
     "customizable": "Family/House Name + Flat / House Number + Motif",
     "placeholder": "e.g. Khullar's · 153-C / The Sharmas",
-    "price": 899,
-    "origPrice": 1799
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 95,
@@ -3367,8 +3373,8 @@
     "material": "Natural Birch Wood / Acrylic + Laser Engraved Birth Stats",
     "customizable": "Baby Name, DOB, Time, Weight, Length, Day & Parents",
     "placeholder": "e.g. Karthik, 06 June 2019, 6:56 AM, 2.80 Kg, 46 Cm",
-    "price": 549,
-    "origPrice": 1099
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 96,
@@ -3383,8 +3389,8 @@
     "material": "Natural Birch Wood / Acrylic + Laser Engraved Birth Stats",
     "customizable": "Baby Name, DOB, Time, Weight, Length, Day & Parents",
     "placeholder": "e.g. Karthik, 06 June 2019, 6:56 AM, 2.80 Kg, 46 Cm",
-    "price": 549,
-    "origPrice": 1099
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 97,
@@ -3399,8 +3405,8 @@
     "material": "Natural Birch Wood / Acrylic + Laser Engraved Birth Stats",
     "customizable": "Baby Name, DOB, Time, Weight, Length, Day & Parents",
     "placeholder": "e.g. Karthik, 06 June 2019, 6:56 AM, 2.80 Kg, 46 Cm",
-    "price": 549,
-    "origPrice": 1099
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 98,
@@ -3415,8 +3421,8 @@
     "material": "Natural Birch Wood / Acrylic + Laser Engraved Birth Stats",
     "customizable": "Baby Name, DOB, Time, Weight, Length, Day & Parents",
     "placeholder": "e.g. Karthik, 06 June 2019, 6:56 AM, 2.80 Kg, 46 Cm",
-    "price": 549,
-    "origPrice": 1099
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 99,
@@ -3431,8 +3437,8 @@
     "material": "Natural Birch Wood / Acrylic + Laser Engraved Birth Stats",
     "customizable": "Baby Name, DOB, Time, Weight, Length, Day & Parents",
     "placeholder": "e.g. Karthik, 06 June 2019, 6:56 AM, 2.80 Kg, 46 Cm",
-    "price": 549,
-    "origPrice": 1099
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 100,
@@ -3447,8 +3453,8 @@
     "material": "Natural Birch Wood / Acrylic + Laser Engraved Birth Stats",
     "customizable": "Baby Name, DOB, Time, Weight, Length, Day & Parents",
     "placeholder": "e.g. Karthik, 06 June 2019, 6:56 AM, 2.80 Kg, 46 Cm",
-    "price": 549,
-    "origPrice": 1099
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 101,
@@ -3463,8 +3469,8 @@
     "material": "Natural Birch Wood / Acrylic + Laser Engraved Birth Stats",
     "customizable": "Baby Name, DOB, Time, Weight, Length, Day & Parents",
     "placeholder": "e.g. Karthik, 06 June 2019, 6:56 AM, 2.80 Kg, 46 Cm",
-    "price": 549,
-    "origPrice": 1099
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 102,
@@ -3479,8 +3485,8 @@
     "material": "Natural Steamed Birch / Pine Wood + Laser Engraving",
     "customizable": "Name, Designation, Company Logo or Quote",
     "placeholder": "e.g. Er. Vignesh / Dr. Priya / Best Boss",
-    "price": 399,
-    "origPrice": 799
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 103,
@@ -3495,8 +3501,8 @@
     "material": "Natural Steamed Birch / Pine Wood + Laser Engraving",
     "customizable": "Name, Designation, Company Logo or Quote",
     "placeholder": "e.g. Er. Vignesh / Dr. Priya / Best Boss",
-    "price": 399,
-    "origPrice": 799
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 104,
@@ -3511,8 +3517,8 @@
     "material": "Natural Steamed Birch / Pine Wood + Laser Engraving",
     "customizable": "Name, Designation, Company Logo or Quote",
     "placeholder": "e.g. Er. Vignesh / Dr. Priya / Best Boss",
-    "price": 399,
-    "origPrice": 799
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 105,
@@ -3527,8 +3533,8 @@
     "material": "Natural Steamed Birch / Pine Wood + Laser Engraving",
     "customizable": "Name, Designation, Company Logo or Quote",
     "placeholder": "e.g. Er. Vignesh / Dr. Priya / Best Boss",
-    "price": 399,
-    "origPrice": 799
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 106,
@@ -3543,8 +3549,8 @@
     "material": "Natural Steamed Birch / Pine Wood + Laser Engraving",
     "customizable": "Name, Designation, Company Logo or Quote",
     "placeholder": "e.g. Er. Vignesh / Dr. Priya / Best Boss",
-    "price": 399,
-    "origPrice": 799
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 107,
@@ -3559,8 +3565,8 @@
     "material": "Natural Steamed Birch / Pine Wood + Laser Engraving",
     "customizable": "Name, Designation, Company Logo or Quote",
     "placeholder": "e.g. Er. Vignesh / Dr. Priya / Best Boss",
-    "price": 399,
-    "origPrice": 799
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 108,
@@ -3575,8 +3581,8 @@
     "material": "Natural Steamed Birch / Pine Wood + Laser Engraving",
     "customizable": "Name, Designation, Company Logo or Quote",
     "placeholder": "e.g. Er. Vignesh / Dr. Priya / Best Boss",
-    "price": 399,
-    "origPrice": 799
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 109,
@@ -3591,8 +3597,8 @@
     "material": "Natural Steamed Birch / Pine Wood + Laser Engraving",
     "customizable": "Name, Designation, Company Logo or Quote",
     "placeholder": "e.g. Er. Vignesh / Dr. Priya / Best Boss",
-    "price": 399,
-    "origPrice": 799
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 110,
@@ -3607,8 +3613,8 @@
     "material": "Natural Steamed Birch / Pine Wood + Laser Engraving",
     "customizable": "Name, Designation, Company Logo or Quote",
     "placeholder": "e.g. Er. Vignesh / Dr. Priya / Best Boss",
-    "price": 399,
-    "origPrice": 799
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 111,
@@ -3623,8 +3629,8 @@
     "material": "Natural Steamed Birch / Pine Wood + Laser Engraving",
     "customizable": "Name, Designation, Company Logo or Quote",
     "placeholder": "e.g. Er. Vignesh / Dr. Priya / Best Boss",
-    "price": 399,
-    "origPrice": 799
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 112,
@@ -3639,8 +3645,8 @@
     "material": "Natural Steamed Birch / Pine Wood + Laser Engraving",
     "customizable": "Name, Designation, Company Logo or Quote",
     "placeholder": "e.g. Er. Vignesh / Dr. Priya / Best Boss",
-    "price": 399,
-    "origPrice": 799
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 113,
@@ -3655,8 +3661,8 @@
     "material": "Natural Steamed Birch / Pine Wood + Laser Engraving",
     "customizable": "Name, Designation, Company Logo or Quote",
     "placeholder": "e.g. Er. Vignesh / Dr. Priya / Best Boss",
-    "price": 399,
-    "origPrice": 799
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 114,
@@ -3671,8 +3677,8 @@
     "material": "Carved Vintage Molding / Matte Acrylic Glass Cover",
     "customizable": "High-Res Photo Print + Custom Frame Caption",
     "placeholder": "e.g. Class of 2024 / Golden Memories",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 115,
@@ -3687,8 +3693,8 @@
     "material": "Carved Vintage Molding / Matte Acrylic Glass Cover",
     "customizable": "High-Res Photo Print + Custom Frame Caption",
     "placeholder": "e.g. Class of 2024 / Golden Memories",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 116,
@@ -3703,8 +3709,8 @@
     "material": "Carved Vintage Molding / Matte Acrylic Glass Cover",
     "customizable": "High-Res Photo Print + Custom Frame Caption",
     "placeholder": "e.g. Class of 2024 / Golden Memories",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 117,
@@ -3719,8 +3725,8 @@
     "material": "Carved Vintage Molding / Matte Acrylic Glass Cover",
     "customizable": "High-Res Photo Print + Custom Frame Caption",
     "placeholder": "e.g. Class of 2024 / Golden Memories",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 118,
@@ -3735,8 +3741,8 @@
     "material": "Carved Vintage Molding / Matte Acrylic Glass Cover",
     "customizable": "High-Res Photo Print + Custom Frame Caption",
     "placeholder": "e.g. Class of 2024 / Golden Memories",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 119,
@@ -3751,8 +3757,8 @@
     "material": "Carved Vintage Molding / Matte Acrylic Glass Cover",
     "customizable": "High-Res Photo Print + Custom Frame Caption",
     "placeholder": "e.g. Class of 2024 / Golden Memories",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 120,
@@ -3767,8 +3773,8 @@
     "material": "Carved Vintage Molding / Matte Acrylic Glass Cover",
     "customizable": "High-Res Photo Print + Custom Frame Caption",
     "placeholder": "e.g. Class of 2024 / Golden Memories",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 121,
@@ -3783,8 +3789,8 @@
     "material": "Carved Vintage Molding / Matte Acrylic Glass Cover",
     "customizable": "High-Res Photo Print + Custom Frame Caption",
     "placeholder": "e.g. Class of 2024 / Golden Memories",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 122,
@@ -3799,8 +3805,8 @@
     "material": "Carved Vintage Molding / Matte Acrylic Glass Cover",
     "customizable": "High-Res Photo Print + Custom Frame Caption",
     "placeholder": "e.g. Class of 2024 / Golden Memories",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 123,
@@ -3815,8 +3821,8 @@
     "material": "Carved Vintage Molding / Matte Acrylic Glass Cover",
     "customizable": "High-Res Photo Print + Custom Frame Caption",
     "placeholder": "e.g. Class of 2024 / Golden Memories",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 124,
@@ -3831,8 +3837,8 @@
     "material": "Ultra-Soft Red Fur / Satin + Virgin Hypoallergenic Fiber",
     "customizable": "Couple Photo + Love Message / Names",
     "placeholder": "e.g. Forever Love / Happy Anniversary",
-    "price": 449,
-    "origPrice": 899
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 125,
@@ -3847,8 +3853,8 @@
     "material": "Ultra-Soft Red Fur / Satin + Virgin Hypoallergenic Fiber",
     "customizable": "Couple Photo + Love Message / Names",
     "placeholder": "e.g. Forever Love / Happy Anniversary",
-    "price": 449,
-    "origPrice": 899
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 126,
@@ -3863,8 +3869,8 @@
     "material": "Ultra-Soft Red Fur / Satin + Virgin Hypoallergenic Fiber",
     "customizable": "Couple Photo + Love Message / Names",
     "placeholder": "e.g. Forever Love / Happy Anniversary",
-    "price": 449,
-    "origPrice": 899
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 127,
@@ -3879,8 +3885,8 @@
     "material": "Ultra-Soft Red Fur / Satin + Virgin Hypoallergenic Fiber",
     "customizable": "Couple Photo + Love Message / Names",
     "placeholder": "e.g. Forever Love / Happy Anniversary",
-    "price": 449,
-    "origPrice": 899
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 128,
@@ -3895,8 +3901,8 @@
     "material": "Ultra-Soft Red Fur / Satin + Virgin Hypoallergenic Fiber",
     "customizable": "Couple Photo + Love Message / Names",
     "placeholder": "e.g. Forever Love / Happy Anniversary",
-    "price": 449,
-    "origPrice": 899
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 129,
@@ -3911,8 +3917,8 @@
     "material": "Ultra-Soft Red Fur / Satin + Virgin Hypoallergenic Fiber",
     "customizable": "Couple Photo + Love Message / Names",
     "placeholder": "e.g. Forever Love / Happy Anniversary",
-    "price": 449,
-    "origPrice": 899
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 130,
@@ -3927,8 +3933,8 @@
     "material": "Crystal Clear UV Epoxy Resin + Real Dried Flowers & Gold Foil",
     "customizable": "Couple Photo + Golden Calligraphy Names & Message",
     "placeholder": "e.g. Jaga & Nikila · Happy Anniversary Love",
-    "price": 699,
-    "origPrice": 1399
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 131,
@@ -3943,8 +3949,8 @@
     "material": "Crystal Clear UV Epoxy Resin + Real Dried Flowers & Gold Foil",
     "customizable": "Couple Photo + Golden Calligraphy Names & Message",
     "placeholder": "e.g. Jaga & Nikila · Happy Anniversary Love",
-    "price": 699,
-    "origPrice": 1399
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 132,
@@ -3959,8 +3965,8 @@
     "material": "Crystal Clear UV Epoxy Resin + Real Dried Flowers & Gold Foil",
     "customizable": "Couple Photo + Golden Calligraphy Names & Message",
     "placeholder": "e.g. Jaga & Nikila · Happy Anniversary Love",
-    "price": 699,
-    "origPrice": 1399
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 133,
@@ -3975,8 +3981,8 @@
     "material": "Crystal Clear UV Epoxy Resin + Real Dried Flowers & Gold Foil",
     "customizable": "Couple Photo + Golden Calligraphy Names & Message",
     "placeholder": "e.g. Jaga & Nikila · Happy Anniversary Love",
-    "price": 699,
-    "origPrice": 1399
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 134,
@@ -3991,8 +3997,8 @@
     "material": "MDF Wood Cube Lamp + 360° Smooth Bearing + Warm LED Light",
     "customizable": "4 Custom Photos (One on Each Face) + Top Engraving",
     "placeholder": "e.g. 4 Photos + \"Love You Forever\"",
-    "price": 799,
-    "origPrice": 1599
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 135,
@@ -4007,8 +4013,8 @@
     "material": "MDF Wood Cube Lamp + 360° Smooth Bearing + Warm LED Light",
     "customizable": "4 Custom Photos (One on Each Face) + Top Engraving",
     "placeholder": "e.g. 4 Photos + \"Love You Forever\"",
-    "price": 799,
-    "origPrice": 1599
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 136,
@@ -4023,8 +4029,8 @@
     "material": "MDF Wood Cube Lamp + 360° Smooth Bearing + Warm LED Light",
     "customizable": "4 Custom Photos (One on Each Face) + Top Engraving",
     "placeholder": "e.g. 4 Photos + \"Love You Forever\"",
-    "price": 799,
-    "origPrice": 1599
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 137,
@@ -4039,8 +4045,8 @@
     "material": "100% Genuine Natural Wood Bark Slice + Precision Laser Burn",
     "customizable": "High-Res Photo for Laser Burn + Custom Quote / Names",
     "placeholder": "e.g. Love You with All My Heart / Names",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 138,
@@ -4055,8 +4061,8 @@
     "material": "100% Genuine Natural Wood Bark Slice + Precision Laser Burn",
     "customizable": "High-Res Photo for Laser Burn + Custom Quote / Names",
     "placeholder": "e.g. Love You with All My Heart / Names",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 139,
@@ -4071,8 +4077,8 @@
     "material": "100% Genuine Natural Wood Bark Slice + Precision Laser Burn",
     "customizable": "High-Res Photo for Laser Burn + Custom Quote / Names",
     "placeholder": "e.g. Love You with All My Heart / Names",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 140,
@@ -4087,8 +4093,8 @@
     "material": "100% Genuine Natural Wood Bark Slice + Precision Laser Burn",
     "customizable": "High-Res Photo for Laser Burn + Custom Quote / Names",
     "placeholder": "e.g. Love You with All My Heart / Names",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 141,
@@ -4103,8 +4109,8 @@
     "material": "100% Genuine Natural Wood Bark Slice + Precision Laser Burn",
     "customizable": "High-Res Photo for Laser Burn + Custom Quote / Names",
     "placeholder": "e.g. Love You with All My Heart / Names",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 142,
@@ -4119,8 +4125,8 @@
     "material": "100% Genuine Natural Wood Bark Slice + Precision Laser Burn",
     "customizable": "High-Res Photo for Laser Burn + Custom Quote / Names",
     "placeholder": "e.g. Love You with All My Heart / Names",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 143,
@@ -4135,8 +4141,8 @@
     "material": "100% Genuine Natural Wood Bark Slice + Precision Laser Burn",
     "customizable": "High-Res Photo for Laser Burn + Custom Quote / Names",
     "placeholder": "e.g. Love You with All My Heart / Names",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 144,
@@ -4151,8 +4157,8 @@
     "material": "100% Genuine Natural Wood Bark Slice + Precision Laser Burn",
     "customizable": "High-Res Photo for Laser Burn + Custom Quote / Names",
     "placeholder": "e.g. Love You with All My Heart / Names",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 145,
@@ -4167,8 +4173,8 @@
     "material": "100% Genuine Natural Wood Bark Slice + Precision Laser Burn",
     "customizable": "High-Res Photo for Laser Burn + Custom Quote / Names",
     "placeholder": "e.g. Love You with All My Heart / Names",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 146,
@@ -4183,8 +4189,8 @@
     "material": "100% Genuine Natural Wood Bark Slice + Precision Laser Burn",
     "customizable": "High-Res Photo for Laser Burn + Custom Quote / Names",
     "placeholder": "e.g. Love You with All My Heart / Names",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 147,
@@ -4199,8 +4205,8 @@
     "material": "100% Genuine Natural Wood Bark Slice + Precision Laser Burn",
     "customizable": "High-Res Photo for Laser Burn + Custom Quote / Names",
     "placeholder": "e.g. Love You with All My Heart / Names",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 148,
@@ -4215,8 +4221,8 @@
     "material": "Brushed Metal, Hardbound Diary, Metal Pen & Keychain Set",
     "customizable": "Company Logo + Employee / Client Name + Custom Message",
     "placeholder": "e.g. Acme Corp · Rajesh Kumar",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 149,
@@ -4231,8 +4237,8 @@
     "material": "Brushed Metal, Hardbound Diary, Metal Pen & Keychain Set",
     "customizable": "Company Logo + Employee / Client Name + Custom Message",
     "placeholder": "e.g. Acme Corp · Rajesh Kumar",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 150,
@@ -4247,8 +4253,8 @@
     "material": "Brushed Metal, Hardbound Diary, Metal Pen & Keychain Set",
     "customizable": "Company Logo + Employee / Client Name + Custom Message",
     "placeholder": "e.g. Acme Corp · Rajesh Kumar",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 151,
@@ -4263,8 +4269,8 @@
     "material": "Brushed Metal, Hardbound Diary, Metal Pen & Keychain Set",
     "customizable": "Company Logo + Employee / Client Name + Custom Message",
     "placeholder": "e.g. Acme Corp · Rajesh Kumar",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 152,
@@ -4279,8 +4285,8 @@
     "material": "Brushed Metal, Hardbound Diary, Metal Pen & Keychain Set",
     "customizable": "Company Logo + Employee / Client Name + Custom Message",
     "placeholder": "e.g. Acme Corp · Rajesh Kumar",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 153,
@@ -4295,8 +4301,8 @@
     "material": "Brushed Metal, Hardbound Diary, Metal Pen & Keychain Set",
     "customizable": "Company Logo + Employee / Client Name + Custom Message",
     "placeholder": "e.g. Acme Corp · Rajesh Kumar",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 154,
@@ -4311,8 +4317,8 @@
     "material": "Brushed Metal, Hardbound Diary, Metal Pen & Keychain Set",
     "customizable": "Company Logo + Employee / Client Name + Custom Message",
     "placeholder": "e.g. Acme Corp · Rajesh Kumar",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 155,
@@ -4327,8 +4333,8 @@
     "material": "Brushed Metal, Hardbound Diary, Metal Pen & Keychain Set",
     "customizable": "Company Logo + Employee / Client Name + Custom Message",
     "placeholder": "e.g. Acme Corp · Rajesh Kumar",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 156,
@@ -4343,8 +4349,8 @@
     "material": "Brushed Metal, Hardbound Diary, Metal Pen & Keychain Set",
     "customizable": "Company Logo + Employee / Client Name + Custom Message",
     "placeholder": "e.g. Acme Corp · Rajesh Kumar",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 157,
@@ -4359,8 +4365,8 @@
     "material": "Brushed Metal, Hardbound Diary, Metal Pen & Keychain Set",
     "customizable": "Company Logo + Employee / Client Name + Custom Message",
     "placeholder": "e.g. Acme Corp · Rajesh Kumar",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 158,
@@ -4375,8 +4381,8 @@
     "material": "Brushed Metal, Hardbound Diary, Metal Pen & Keychain Set",
     "customizable": "Company Logo + Employee / Client Name + Custom Message",
     "placeholder": "e.g. Acme Corp · Rajesh Kumar",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 159,
@@ -4391,8 +4397,8 @@
     "material": "Brushed Metal, Hardbound Diary, Metal Pen & Keychain Set",
     "customizable": "Company Logo + Employee / Client Name + Custom Message",
     "placeholder": "e.g. Acme Corp · Rajesh Kumar",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 160,
@@ -4407,8 +4413,8 @@
     "material": "Brushed Metal, Hardbound Diary, Metal Pen & Keychain Set",
     "customizable": "Company Logo + Employee / Client Name + Custom Message",
     "placeholder": "e.g. Acme Corp · Rajesh Kumar",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 161,
@@ -4423,8 +4429,8 @@
     "material": "Brushed Metal, Hardbound Diary, Metal Pen & Keychain Set",
     "customizable": "Company Logo + Employee / Client Name + Custom Message",
     "placeholder": "e.g. Acme Corp · Rajesh Kumar",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 162,
@@ -4439,8 +4445,8 @@
     "material": "Brushed Metal, Hardbound Diary, Metal Pen & Keychain Set",
     "customizable": "Company Logo + Employee / Client Name + Custom Message",
     "placeholder": "e.g. Acme Corp · Rajesh Kumar",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 163,
@@ -4455,8 +4461,8 @@
     "material": "Brushed Metal, Hardbound Diary, Metal Pen & Keychain Set",
     "customizable": "Company Logo + Employee / Client Name + Custom Message",
     "placeholder": "e.g. Acme Corp · Rajesh Kumar",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 164,
@@ -4471,8 +4477,8 @@
     "material": "Brushed Metal, Hardbound Diary, Metal Pen & Keychain Set",
     "customizable": "Company Logo + Employee / Client Name + Custom Message",
     "placeholder": "e.g. Acme Corp · Rajesh Kumar",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 165,
@@ -4487,8 +4493,8 @@
     "material": "Brushed Metal, Hardbound Diary, Metal Pen & Keychain Set",
     "customizable": "Company Logo + Employee / Client Name + Custom Message",
     "placeholder": "e.g. Acme Corp · Rajesh Kumar",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 166,
@@ -4503,8 +4509,8 @@
     "material": "Brushed Metal, Hardbound Diary, Metal Pen & Keychain Set",
     "customizable": "Company Logo + Employee / Client Name + Custom Message",
     "placeholder": "e.g. Acme Corp · Rajesh Kumar",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 167,
@@ -4519,8 +4525,8 @@
     "material": "Brushed Metal, Hardbound Diary, Metal Pen & Keychain Set",
     "customizable": "Company Logo + Employee / Client Name + Custom Message",
     "placeholder": "e.g. Acme Corp · Rajesh Kumar",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 168,
@@ -4535,8 +4541,8 @@
     "material": "Brushed Metal, Hardbound Diary, Metal Pen & Keychain Set",
     "customizable": "Company Logo + Employee / Client Name + Custom Message",
     "placeholder": "e.g. Acme Corp · Rajesh Kumar",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 169,
@@ -4551,8 +4557,8 @@
     "material": "Brushed Metal, Hardbound Diary, Metal Pen & Keychain Set",
     "customizable": "Company Logo + Employee / Client Name + Custom Message",
     "placeholder": "e.g. Acme Corp · Rajesh Kumar",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 170,
@@ -4567,8 +4573,8 @@
     "material": "Brushed Metal, Hardbound Diary, Metal Pen & Keychain Set",
     "customizable": "Company Logo + Employee / Client Name + Custom Message",
     "placeholder": "e.g. Acme Corp · Rajesh Kumar",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 171,
@@ -4583,8 +4589,8 @@
     "material": "Brushed Metal, Hardbound Diary, Metal Pen & Keychain Set",
     "customizable": "Company Logo + Employee / Client Name + Custom Message",
     "placeholder": "e.g. Acme Corp · Rajesh Kumar",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 172,
@@ -4599,8 +4605,8 @@
     "material": "Brushed Metal, Hardbound Diary, Metal Pen & Keychain Set",
     "customizable": "Company Logo + Employee / Client Name + Custom Message",
     "placeholder": "e.g. Acme Corp · Rajesh Kumar",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 173,
@@ -4615,8 +4621,8 @@
     "material": "Brushed Metal, Hardbound Diary, Metal Pen & Keychain Set",
     "customizable": "Company Logo + Employee / Client Name + Custom Message",
     "placeholder": "e.g. Acme Corp · Rajesh Kumar",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 174,
@@ -4631,8 +4637,8 @@
     "material": "Brushed Metal, Hardbound Diary, Metal Pen & Keychain Set",
     "customizable": "Company Logo + Employee / Client Name + Custom Message",
     "placeholder": "e.g. Acme Corp · Rajesh Kumar",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 175,
@@ -4647,8 +4653,8 @@
     "material": "High-Gloss Crystal Acrylic, Beveled Edges & Polished Mahogany Base",
     "customizable": "Honoree Name + Title / Citation + Organization Logo & Date",
     "placeholder": "e.g. Dr. K. Sharma · Lifetime Achievement Award",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 176,
@@ -4663,8 +4669,8 @@
     "material": "High-Gloss Crystal Acrylic, Beveled Edges & Polished Mahogany Base",
     "customizable": "Honoree Name + Title / Citation + Organization Logo & Date",
     "placeholder": "e.g. Dr. K. Sharma · Lifetime Achievement Award",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 177,
@@ -4679,8 +4685,8 @@
     "material": "High-Gloss Crystal Acrylic, Beveled Edges & Polished Mahogany Base",
     "customizable": "Honoree Name + Title / Citation + Organization Logo & Date",
     "placeholder": "e.g. Dr. K. Sharma · Lifetime Achievement Award",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 178,
@@ -4695,8 +4701,8 @@
     "material": "High-Gloss Crystal Acrylic, Beveled Edges & Polished Mahogany Base",
     "customizable": "Honoree Name + Title / Citation + Organization Logo & Date",
     "placeholder": "e.g. Dr. K. Sharma · Lifetime Achievement Award",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 179,
@@ -4711,8 +4717,8 @@
     "material": "High-Gloss Crystal Acrylic, Beveled Edges & Polished Mahogany Base",
     "customizable": "Honoree Name + Title / Citation + Organization Logo & Date",
     "placeholder": "e.g. Dr. K. Sharma · Lifetime Achievement Award",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 180,
@@ -4727,8 +4733,8 @@
     "material": "High-Gloss Crystal Acrylic, Beveled Edges & Polished Mahogany Base",
     "customizable": "Honoree Name + Title / Citation + Organization Logo & Date",
     "placeholder": "e.g. Dr. K. Sharma · Lifetime Achievement Award",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 181,
@@ -4743,8 +4749,8 @@
     "material": "High-Gloss Crystal Acrylic, Beveled Edges & Polished Mahogany Base",
     "customizable": "Honoree Name + Title / Citation + Organization Logo & Date",
     "placeholder": "e.g. Dr. K. Sharma · Lifetime Achievement Award",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 182,
@@ -4759,8 +4765,8 @@
     "material": "High-Gloss Crystal Acrylic, Beveled Edges & Polished Mahogany Base",
     "customizable": "Honoree Name + Title / Citation + Organization Logo & Date",
     "placeholder": "e.g. Dr. K. Sharma · Lifetime Achievement Award",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 183,
@@ -4775,8 +4781,8 @@
     "material": "High-Gloss Crystal Acrylic, Beveled Edges & Polished Mahogany Base",
     "customizable": "Honoree Name + Title / Citation + Organization Logo & Date",
     "placeholder": "e.g. Dr. K. Sharma · Lifetime Achievement Award",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 184,
@@ -4791,8 +4797,8 @@
     "material": "High-Gloss Crystal Acrylic, Beveled Edges & Polished Mahogany Base",
     "customizable": "Honoree Name + Title / Citation + Organization Logo & Date",
     "placeholder": "e.g. Dr. K. Sharma · Lifetime Achievement Award",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 185,
@@ -4807,8 +4813,8 @@
     "material": "High-Gloss Crystal Acrylic, Beveled Edges & Polished Mahogany Base",
     "customizable": "Honoree Name + Title / Citation + Organization Logo & Date",
     "placeholder": "e.g. Dr. K. Sharma · Lifetime Achievement Award",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 186,
@@ -4823,8 +4829,8 @@
     "material": "High-Gloss Crystal Acrylic, Beveled Edges & Polished Mahogany Base",
     "customizable": "Honoree Name + Title / Citation + Organization Logo & Date",
     "placeholder": "e.g. Dr. K. Sharma · Lifetime Achievement Award",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 187,
@@ -4839,8 +4845,8 @@
     "material": "High-Gloss Crystal Acrylic, Beveled Edges & Polished Mahogany Base",
     "customizable": "Honoree Name + Title / Citation + Organization Logo & Date",
     "placeholder": "e.g. Dr. K. Sharma · Lifetime Achievement Award",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 188,
@@ -4855,8 +4861,8 @@
     "material": "High-Gloss Crystal Acrylic, Beveled Edges & Polished Mahogany Base",
     "customizable": "Honoree Name + Title / Citation + Organization Logo & Date",
     "placeholder": "e.g. Dr. K. Sharma · Lifetime Achievement Award",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 189,
@@ -4871,8 +4877,8 @@
     "material": "High-Gloss Crystal Acrylic, Beveled Edges & Polished Mahogany Base",
     "customizable": "Honoree Name + Title / Citation + Organization Logo & Date",
     "placeholder": "e.g. Dr. K. Sharma · Lifetime Achievement Award",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 190,
@@ -4887,8 +4893,8 @@
     "material": "High-Gloss Crystal Acrylic, Beveled Edges & Polished Mahogany Base",
     "customizable": "Honoree Name + Title / Citation + Organization Logo & Date",
     "placeholder": "e.g. Dr. K. Sharma · Lifetime Achievement Award",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 191,
@@ -4903,8 +4909,8 @@
     "material": "High-Gloss Crystal Acrylic, Beveled Edges & Polished Mahogany Base",
     "customizable": "Honoree Name + Title / Citation + Organization Logo & Date",
     "placeholder": "e.g. Dr. K. Sharma · Lifetime Achievement Award",
-    "price": 599,
-    "origPrice": 1199
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 192,
@@ -4919,8 +4925,8 @@
     "material": "Premium Vegan Leather + Metallic Name Plate & Selected Charm",
     "customizable": "Name Engraved on Metal Strip + Selected Charm Icon",
     "placeholder": "e.g. Syed Azhar · Crown Charm #12",
-    "price": 399,
-    "origPrice": 799
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 193,
@@ -4935,8 +4941,8 @@
     "material": "Premium Vegan Leather + Metallic Name Plate & Selected Charm",
     "customizable": "Name Engraved on Metal Strip + Selected Charm Icon",
     "placeholder": "e.g. Syed Azhar · Crown Charm #12",
-    "price": 399,
-    "origPrice": 799
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 194,
@@ -4951,8 +4957,8 @@
     "material": "Premium Vegan Leather + Metallic Name Plate & Selected Charm",
     "customizable": "Name Engraved on Metal Strip + Selected Charm Icon",
     "placeholder": "e.g. Syed Azhar · Crown Charm #12",
-    "price": 399,
-    "origPrice": 799
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 195,
@@ -4967,8 +4973,8 @@
     "material": "Premium Vegan Leather + Metallic Name Plate & Selected Charm",
     "customizable": "Name Engraved on Metal Strip + Selected Charm Icon",
     "placeholder": "e.g. Syed Azhar · Crown Charm #12",
-    "price": 399,
-    "origPrice": 799
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 196,
@@ -4983,8 +4989,8 @@
     "material": "Premium Vegan Leather + Metallic Name Plate & Selected Charm",
     "customizable": "Name Engraved on Metal Strip + Selected Charm Icon",
     "placeholder": "e.g. Syed Azhar · Crown Charm #12",
-    "price": 399,
-    "origPrice": 799
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 197,
@@ -4999,8 +5005,8 @@
     "material": "Premium Vegan Leather + Metallic Name Plate & Selected Charm",
     "customizable": "Name Engraved on Metal Strip + Selected Charm Icon",
     "placeholder": "e.g. Syed Azhar · Crown Charm #12",
-    "price": 399,
-    "origPrice": 799
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 198,
@@ -5015,8 +5021,8 @@
     "material": "High-Gloss Acrylic / MDF Wood with Heavy-Duty Magnetic Backing",
     "customizable": "High-Definition Photo Print + Custom Date or Location Caption",
     "placeholder": "e.g. Family Vacation · Manali 2024",
-    "price": 149,
-    "origPrice": 299
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 199,
@@ -5031,8 +5037,8 @@
     "material": "High-Gloss Acrylic / MDF Wood with Heavy-Duty Magnetic Backing",
     "customizable": "High-Definition Photo Print + Custom Date or Location Caption",
     "placeholder": "e.g. Family Vacation · Manali 2024",
-    "price": 149,
-    "origPrice": 299
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 200,
@@ -5047,8 +5053,8 @@
     "material": "Cast Acrylic Backlit Panel + Warm White LED Strip + Solid Frame",
     "customizable": "HD Photo Print + Spotify Code / Custom Romantic Quote",
     "placeholder": "e.g. Couple Portrait + Warm Glow",
-    "price": 799,
-    "origPrice": 1599
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 201,
@@ -5063,8 +5069,8 @@
     "material": "Cast Acrylic Backlit Panel + Warm White LED Strip + Solid Frame",
     "customizable": "HD Photo Print + Spotify Code / Custom Romantic Quote",
     "placeholder": "e.g. Couple Portrait + Warm Glow",
-    "price": 799,
-    "origPrice": 1599
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 202,
@@ -5079,8 +5085,8 @@
     "material": "Cast Acrylic Backlit Panel + Warm White LED Strip + Solid Frame",
     "customizable": "HD Photo Print + Spotify Code / Custom Romantic Quote",
     "placeholder": "e.g. Couple Portrait + Warm Glow",
-    "price": 799,
-    "origPrice": 1599
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 203,
@@ -5095,8 +5101,8 @@
     "material": "Cast Acrylic Backlit Panel + Warm White LED Strip + Solid Frame",
     "customizable": "HD Photo Print + Spotify Code / Custom Romantic Quote",
     "placeholder": "e.g. Couple Portrait + Warm Glow",
-    "price": 799,
-    "origPrice": 1599
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 204,
@@ -5111,8 +5117,8 @@
     "material": "Cast Acrylic Backlit Panel + Warm White LED Strip + Solid Frame",
     "customizable": "HD Photo Print + Spotify Code / Custom Romantic Quote",
     "placeholder": "e.g. Couple Portrait + Warm Glow",
-    "price": 799,
-    "origPrice": 1599
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 205,
@@ -5127,8 +5133,8 @@
     "material": "Cast Acrylic Backlit Panel + Warm White LED Strip + Solid Frame",
     "customizable": "HD Photo Print + Spotify Code / Custom Romantic Quote",
     "placeholder": "e.g. Couple Portrait + Warm Glow",
-    "price": 799,
-    "origPrice": 1599
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 206,
@@ -5143,8 +5149,8 @@
     "material": "Cast Acrylic Backlit Panel + Warm White LED Strip + Solid Frame",
     "customizable": "HD Photo Print + Spotify Code / Custom Romantic Quote",
     "placeholder": "e.g. Couple Portrait + Warm Glow",
-    "price": 799,
-    "origPrice": 1599
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 207,
@@ -5159,8 +5165,8 @@
     "material": "Cast Acrylic Backlit Panel + Warm White LED Strip + Solid Frame",
     "customizable": "HD Photo Print + Spotify Code / Custom Romantic Quote",
     "placeholder": "e.g. Couple Portrait + Warm Glow",
-    "price": 799,
-    "origPrice": 1599
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 208,
@@ -5175,8 +5181,8 @@
     "material": "Cast Acrylic Backlit Panel + Warm White LED Strip + Solid Frame",
     "customizable": "HD Photo Print + Spotify Code / Custom Romantic Quote",
     "placeholder": "e.g. Couple Portrait + Warm Glow",
-    "price": 799,
-    "origPrice": 1599
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 209,
@@ -5191,8 +5197,8 @@
     "material": "Cast Acrylic Backlit Panel + Warm White LED Strip + Solid Frame",
     "customizable": "HD Photo Print + Spotify Code / Custom Romantic Quote",
     "placeholder": "e.g. Couple Portrait + Warm Glow",
-    "price": 799,
-    "origPrice": 1599
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 210,
@@ -5207,8 +5213,8 @@
     "material": "Laser-Etched Optical Acrylic Plaque + Heavy Solid Wooden Stand",
     "customizable": "Event Title + Guest of Honor / Winner Name + Date & Logo",
     "placeholder": "e.g. Annual Sports Meet 2024 · Best Athlete",
-    "price": 549,
-    "origPrice": 1099
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 211,
@@ -5223,8 +5229,8 @@
     "material": "Laser-Etched Optical Acrylic Plaque + Heavy Solid Wooden Stand",
     "customizable": "Event Title + Guest of Honor / Winner Name + Date & Logo",
     "placeholder": "e.g. Annual Sports Meet 2024 · Best Athlete",
-    "price": 549,
-    "origPrice": 1099
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 212,
@@ -5239,8 +5245,8 @@
     "material": "Laser-Etched Optical Acrylic Plaque + Heavy Solid Wooden Stand",
     "customizable": "Event Title + Guest of Honor / Winner Name + Date & Logo",
     "placeholder": "e.g. Annual Sports Meet 2024 · Best Athlete",
-    "price": 549,
-    "origPrice": 1099
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 213,
@@ -5255,8 +5261,8 @@
     "material": "Laser-Etched Optical Acrylic Plaque + Heavy Solid Wooden Stand",
     "customizable": "Event Title + Guest of Honor / Winner Name + Date & Logo",
     "placeholder": "e.g. Annual Sports Meet 2024 · Best Athlete",
-    "price": 549,
-    "origPrice": 1099
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 214,
@@ -5271,8 +5277,8 @@
     "material": "Laser-Etched Optical Acrylic Plaque + Heavy Solid Wooden Stand",
     "customizable": "Event Title + Guest of Honor / Winner Name + Date & Logo",
     "placeholder": "e.g. Annual Sports Meet 2024 · Best Athlete",
-    "price": 549,
-    "origPrice": 1099
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 215,
@@ -5287,8 +5293,8 @@
     "material": "Laser-Etched Optical Acrylic Plaque + Heavy Solid Wooden Stand",
     "customizable": "Event Title + Guest of Honor / Winner Name + Date & Logo",
     "placeholder": "e.g. Annual Sports Meet 2024 · Best Athlete",
-    "price": 549,
-    "origPrice": 1099
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 216,
@@ -5303,8 +5309,8 @@
     "material": "Laser-Etched Optical Acrylic Plaque + Heavy Solid Wooden Stand",
     "customizable": "Event Title + Guest of Honor / Winner Name + Date & Logo",
     "placeholder": "e.g. Annual Sports Meet 2024 · Best Athlete",
-    "price": 549,
-    "origPrice": 1099
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 217,
@@ -5319,8 +5325,8 @@
     "material": "Laser-Etched Optical Acrylic Plaque + Heavy Solid Wooden Stand",
     "customizable": "Event Title + Guest of Honor / Winner Name + Date & Logo",
     "placeholder": "e.g. Annual Sports Meet 2024 · Best Athlete",
-    "price": 549,
-    "origPrice": 1099
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 218,
@@ -5335,8 +5341,8 @@
     "material": "Laser-Etched Optical Acrylic Plaque + Heavy Solid Wooden Stand",
     "customizable": "Event Title + Guest of Honor / Winner Name + Date & Logo",
     "placeholder": "e.g. Annual Sports Meet 2024 · Best Athlete",
-    "price": 549,
-    "origPrice": 1099
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 219,
@@ -5351,8 +5357,8 @@
     "material": "Laser-Etched Optical Acrylic Plaque + Heavy Solid Wooden Stand",
     "customizable": "Event Title + Guest of Honor / Winner Name + Date & Logo",
     "placeholder": "e.g. Annual Sports Meet 2024 · Best Athlete",
-    "price": 549,
-    "origPrice": 1099
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 220,
@@ -5367,8 +5373,8 @@
     "material": "Laser-Etched Optical Acrylic Plaque + Heavy Solid Wooden Stand",
     "customizable": "Event Title + Guest of Honor / Winner Name + Date & Logo",
     "placeholder": "e.g. Annual Sports Meet 2024 · Best Athlete",
-    "price": 549,
-    "origPrice": 1099
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 221,
@@ -5383,8 +5389,8 @@
     "material": "Laser-Etched Optical Acrylic Plaque + Heavy Solid Wooden Stand",
     "customizable": "Event Title + Guest of Honor / Winner Name + Date & Logo",
     "placeholder": "e.g. Annual Sports Meet 2024 · Best Athlete",
-    "price": 549,
-    "origPrice": 1099
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 222,
@@ -5399,8 +5405,8 @@
     "material": "Laser-Etched Optical Acrylic Plaque + Heavy Solid Wooden Stand",
     "customizable": "Event Title + Guest of Honor / Winner Name + Date & Logo",
     "placeholder": "e.g. Annual Sports Meet 2024 · Best Athlete",
-    "price": 549,
-    "origPrice": 1099
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 223,
@@ -5415,8 +5421,8 @@
     "material": "Museum-Grade Matte Photo Paper + Crystal Clear Acrylic + Synthetic Wood Frame",
     "customizable": "1 High-Res Center Portrait + 35 to 60 Background Mini Photos",
     "placeholder": "e.g. 1 Main Portrait + 50 Mini Photos (Shared on WhatsApp)",
-    "price": 699,
-    "origPrice": 1399
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 224,
@@ -5431,8 +5437,8 @@
     "material": "Museum-Grade Matte Photo Paper + Crystal Clear Acrylic + Synthetic Wood Frame",
     "customizable": "1 High-Res Center Portrait + 35 to 60 Background Mini Photos",
     "placeholder": "e.g. 1 Main Portrait + 50 Mini Photos (Shared on WhatsApp)",
-    "price": 699,
-    "origPrice": 1399
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 225,
@@ -5447,8 +5453,8 @@
     "material": "Museum-Grade Matte Photo Paper + Crystal Clear Acrylic + Synthetic Wood Frame",
     "customizable": "1 High-Res Center Portrait + 35 to 60 Background Mini Photos",
     "placeholder": "e.g. 1 Main Portrait + 50 Mini Photos (Shared on WhatsApp)",
-    "price": 699,
-    "origPrice": 1399
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 226,
@@ -5463,8 +5469,8 @@
     "material": "Museum-Grade Matte Photo Paper + Crystal Clear Acrylic + Synthetic Wood Frame",
     "customizable": "1 High-Res Center Portrait + 35 to 60 Background Mini Photos",
     "placeholder": "e.g. 1 Main Portrait + 50 Mini Photos (Shared on WhatsApp)",
-    "price": 699,
-    "origPrice": 1399
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 227,
@@ -5479,8 +5485,8 @@
     "material": "Museum-Grade Matte Photo Paper + Crystal Clear Acrylic + Synthetic Wood Frame",
     "customizable": "1 High-Res Center Portrait + 35 to 60 Background Mini Photos",
     "placeholder": "e.g. 1 Main Portrait + 50 Mini Photos (Shared on WhatsApp)",
-    "price": 699,
-    "origPrice": 1399
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 228,
@@ -5495,8 +5501,8 @@
     "material": "Museum-Grade Matte Photo Paper + Crystal Clear Acrylic + Synthetic Wood Frame",
     "customizable": "1 High-Res Center Portrait + 35 to 60 Background Mini Photos",
     "placeholder": "e.g. 1 Main Portrait + 50 Mini Photos (Shared on WhatsApp)",
-    "price": 699,
-    "origPrice": 1399
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 229,
@@ -5511,8 +5517,8 @@
     "material": "Museum-Grade Matte Photo Paper + Crystal Clear Acrylic + Synthetic Wood Frame",
     "customizable": "1 High-Res Center Portrait + 35 to 60 Background Mini Photos",
     "placeholder": "e.g. 1 Main Portrait + 50 Mini Photos (Shared on WhatsApp)",
-    "price": 699,
-    "origPrice": 1399
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 230,
@@ -5527,8 +5533,8 @@
     "material": "Museum-Grade Matte Photo Paper + Crystal Clear Acrylic + Synthetic Wood Frame",
     "customizable": "1 High-Res Center Portrait + 35 to 60 Background Mini Photos",
     "placeholder": "e.g. 1 Main Portrait + 50 Mini Photos (Shared on WhatsApp)",
-    "price": 699,
-    "origPrice": 1399
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 231,
@@ -5543,8 +5549,8 @@
     "material": "Museum-Grade Matte Photo Paper + Crystal Clear Acrylic + Synthetic Wood Frame",
     "customizable": "1 High-Res Center Portrait + 35 to 60 Background Mini Photos",
     "placeholder": "e.g. 1 Main Portrait + 50 Mini Photos (Shared on WhatsApp)",
-    "price": 699,
-    "origPrice": 1399
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 232,
@@ -5559,8 +5565,8 @@
     "material": "Museum-Grade Matte Photo Paper + Crystal Clear Acrylic + Synthetic Wood Frame",
     "customizable": "1 High-Res Center Portrait + 35 to 60 Background Mini Photos",
     "placeholder": "e.g. 1 Main Portrait + 50 Mini Photos (Shared on WhatsApp)",
-    "price": 699,
-    "origPrice": 1399
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 233,
@@ -5575,8 +5581,8 @@
     "material": "Museum-Grade Matte Photo Paper + Crystal Clear Acrylic + Synthetic Wood Frame",
     "customizable": "1 High-Res Center Portrait + 35 to 60 Background Mini Photos",
     "placeholder": "e.g. 1 Main Portrait + 50 Mini Photos (Shared on WhatsApp)",
-    "price": 699,
-    "origPrice": 1399
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 234,
@@ -5591,8 +5597,8 @@
     "material": "Museum-Grade Matte Photo Paper + Crystal Clear Acrylic + Synthetic Wood Frame",
     "customizable": "1 High-Res Center Portrait + 35 to 60 Background Mini Photos",
     "placeholder": "e.g. 1 Main Portrait + 50 Mini Photos (Shared on WhatsApp)",
-    "price": 699,
-    "origPrice": 1399
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 235,
@@ -5607,8 +5613,8 @@
     "material": "Non-Tear Waterproof Poly-Vinyl + Anodized Aluminum Roll-Up Stand",
     "customizable": "Company Branding + Event Name + Sponsor Logos + Custom Layout",
     "placeholder": "e.g. Global Tech Expo 2024 · Keynote Sponsor",
-    "price": 899,
-    "origPrice": 1799
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 236,
@@ -5623,8 +5629,8 @@
     "material": "Non-Tear Waterproof Poly-Vinyl + Anodized Aluminum Roll-Up Stand",
     "customizable": "Company Branding + Event Name + Sponsor Logos + Custom Layout",
     "placeholder": "e.g. Global Tech Expo 2024 · Keynote Sponsor",
-    "price": 899,
-    "origPrice": 1799
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 237,
@@ -5639,8 +5645,8 @@
     "material": "Electroplated Metallic Gold Finish + Premium Cast Acrylic & Heavy Base",
     "customizable": "Tournament / Event Name + Winner / Runner-Up Title + Category & Year",
     "placeholder": "e.g. Cricket Premier League 2024 · Player of the Tournament",
-    "price": 649,
-    "origPrice": 1299
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 238,
@@ -5655,8 +5661,8 @@
     "material": "Electroplated Metallic Gold Finish + Premium Cast Acrylic & Heavy Base",
     "customizable": "Tournament / Event Name + Winner / Runner-Up Title + Category & Year",
     "placeholder": "e.g. Cricket Premier League 2024 · Player of the Tournament",
-    "price": 649,
-    "origPrice": 1299
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 239,
@@ -5671,8 +5677,8 @@
     "material": "Electroplated Metallic Gold Finish + Premium Cast Acrylic & Heavy Base",
     "customizable": "Tournament / Event Name + Winner / Runner-Up Title + Category & Year",
     "placeholder": "e.g. Cricket Premier League 2024 · Player of the Tournament",
-    "price": 649,
-    "origPrice": 1299
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 240,
@@ -5687,8 +5693,8 @@
     "material": "Electroplated Metallic Gold Finish + Premium Cast Acrylic & Heavy Base",
     "customizable": "Tournament / Event Name + Winner / Runner-Up Title + Category & Year",
     "placeholder": "e.g. Cricket Premier League 2024 · Player of the Tournament",
-    "price": 649,
-    "origPrice": 1299
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 241,
@@ -5703,8 +5709,8 @@
     "material": "Electroplated Metallic Gold Finish + Premium Cast Acrylic & Heavy Base",
     "customizable": "Tournament / Event Name + Winner / Runner-Up Title + Category & Year",
     "placeholder": "e.g. Cricket Premier League 2024 · Player of the Tournament",
-    "price": 649,
-    "origPrice": 1299
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 242,
@@ -5719,8 +5725,8 @@
     "material": "Electroplated Metallic Gold Finish + Premium Cast Acrylic & Heavy Base",
     "customizable": "Tournament / Event Name + Winner / Runner-Up Title + Category & Year",
     "placeholder": "e.g. Cricket Premier League 2024 · Player of the Tournament",
-    "price": 649,
-    "origPrice": 1299
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 243,
@@ -5735,8 +5741,8 @@
     "material": "Electroplated Metallic Gold Finish + Premium Cast Acrylic & Heavy Base",
     "customizable": "Tournament / Event Name + Winner / Runner-Up Title + Category & Year",
     "placeholder": "e.g. Cricket Premier League 2024 · Player of the Tournament",
-    "price": 649,
-    "origPrice": 1299
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 244,
@@ -5751,8 +5757,8 @@
     "material": "Electroplated Metallic Gold Finish + Premium Cast Acrylic & Heavy Base",
     "customizable": "Tournament / Event Name + Winner / Runner-Up Title + Category & Year",
     "placeholder": "e.g. Cricket Premier League 2024 · Player of the Tournament",
-    "price": 649,
-    "origPrice": 1299
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 245,
@@ -5767,8 +5773,8 @@
     "material": "Electroplated Metallic Gold Finish + Premium Cast Acrylic & Heavy Base",
     "customizable": "Tournament / Event Name + Winner / Runner-Up Title + Category & Year",
     "placeholder": "e.g. Cricket Premier League 2024 · Player of the Tournament",
-    "price": 649,
-    "origPrice": 1299
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 246,
@@ -5783,8 +5789,8 @@
     "material": "Electroplated Metallic Gold Finish + Premium Cast Acrylic & Heavy Base",
     "customizable": "Tournament / Event Name + Winner / Runner-Up Title + Category & Year",
     "placeholder": "e.g. Cricket Premier League 2024 · Player of the Tournament",
-    "price": 649,
-    "origPrice": 1299
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 247,
@@ -5799,8 +5805,8 @@
     "material": "Electroplated Metallic Gold Finish + Premium Cast Acrylic & Heavy Base",
     "customizable": "Tournament / Event Name + Winner / Runner-Up Title + Category & Year",
     "placeholder": "e.g. Cricket Premier League 2024 · Player of the Tournament",
-    "price": 649,
-    "origPrice": 1299
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 248,
@@ -5815,8 +5821,8 @@
     "material": "Electroplated Metallic Gold Finish + Premium Cast Acrylic & Heavy Base",
     "customizable": "Tournament / Event Name + Winner / Runner-Up Title + Category & Year",
     "placeholder": "e.g. Cricket Premier League 2024 · Player of the Tournament",
-    "price": 649,
-    "origPrice": 1299
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 249,
@@ -5831,8 +5837,8 @@
     "material": "Electroplated Metallic Gold Finish + Premium Cast Acrylic & Heavy Base",
     "customizable": "Tournament / Event Name + Winner / Runner-Up Title + Category & Year",
     "placeholder": "e.g. Cricket Premier League 2024 · Player of the Tournament",
-    "price": 649,
-    "origPrice": 1299
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 250,
@@ -5847,8 +5853,8 @@
     "material": "Electroplated Metallic Gold Finish + Premium Cast Acrylic & Heavy Base",
     "customizable": "Tournament / Event Name + Winner / Runner-Up Title + Category & Year",
     "placeholder": "e.g. Cricket Premier League 2024 · Player of the Tournament",
-    "price": 649,
-    "origPrice": 1299
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 251,
@@ -5863,8 +5869,8 @@
     "material": "Electroplated Metallic Gold Finish + Premium Cast Acrylic & Heavy Base",
     "customizable": "Tournament / Event Name + Winner / Runner-Up Title + Category & Year",
     "placeholder": "e.g. Cricket Premier League 2024 · Player of the Tournament",
-    "price": 649,
-    "origPrice": 1299
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 252,
@@ -5879,8 +5885,8 @@
     "material": "Electroplated Metallic Gold Finish + Premium Cast Acrylic & Heavy Base",
     "customizable": "Tournament / Event Name + Winner / Runner-Up Title + Category & Year",
     "placeholder": "e.g. Cricket Premier League 2024 · Player of the Tournament",
-    "price": 649,
-    "origPrice": 1299
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 253,
@@ -5895,8 +5901,8 @@
     "material": "Electroplated Metallic Gold Finish + Premium Cast Acrylic & Heavy Base",
     "customizable": "Tournament / Event Name + Winner / Runner-Up Title + Category & Year",
     "placeholder": "e.g. Cricket Premier League 2024 · Player of the Tournament",
-    "price": 649,
-    "origPrice": 1299
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 254,
@@ -5911,8 +5917,8 @@
     "material": "Electroplated Metallic Gold Finish + Premium Cast Acrylic & Heavy Base",
     "customizable": "Tournament / Event Name + Winner / Runner-Up Title + Category & Year",
     "placeholder": "e.g. Cricket Premier League 2024 · Player of the Tournament",
-    "price": 649,
-    "origPrice": 1299
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 255,
@@ -5927,8 +5933,8 @@
     "material": "Electroplated Metallic Gold Finish + Premium Cast Acrylic & Heavy Base",
     "customizable": "Tournament / Event Name + Winner / Runner-Up Title + Category & Year",
     "placeholder": "e.g. Cricket Premier League 2024 · Player of the Tournament",
-    "price": 649,
-    "origPrice": 1299
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 256,
@@ -5943,8 +5949,8 @@
     "material": "Electroplated Metallic Gold Finish + Premium Cast Acrylic & Heavy Base",
     "customizable": "Tournament / Event Name + Winner / Runner-Up Title + Category & Year",
     "placeholder": "e.g. Cricket Premier League 2024 · Player of the Tournament",
-    "price": 649,
-    "origPrice": 1299
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 257,
@@ -5959,8 +5965,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 258,
@@ -5975,8 +5981,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 259,
@@ -5991,8 +5997,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 260,
@@ -6007,8 +6013,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 261,
@@ -6023,8 +6029,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 262,
@@ -6039,8 +6045,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 263,
@@ -6055,8 +6061,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 264,
@@ -6071,8 +6077,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 265,
@@ -6087,8 +6093,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 266,
@@ -6103,8 +6109,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 267,
@@ -6119,8 +6125,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 268,
@@ -6135,8 +6141,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 269,
@@ -6151,8 +6157,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 270,
@@ -6167,8 +6173,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 271,
@@ -6183,8 +6189,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 272,
@@ -6199,8 +6205,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 273,
@@ -6215,8 +6221,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 274,
@@ -6231,8 +6237,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 275,
@@ -6247,8 +6253,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 276,
@@ -6263,8 +6269,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 277,
@@ -6279,8 +6285,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 278,
@@ -6295,8 +6301,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 279,
@@ -6311,8 +6317,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 280,
@@ -6327,8 +6333,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 281,
@@ -6343,8 +6349,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 282,
@@ -6359,8 +6365,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 283,
@@ -6375,8 +6381,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 284,
@@ -6391,8 +6397,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 285,
@@ -6407,8 +6413,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 286,
@@ -6423,8 +6429,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 287,
@@ -6439,8 +6445,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 288,
@@ -6455,8 +6461,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 289,
@@ -6471,8 +6477,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 290,
@@ -6487,8 +6493,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 291,
@@ -6503,8 +6509,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 292,
@@ -6519,8 +6525,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 293,
@@ -6535,8 +6541,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 294,
@@ -6551,8 +6557,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 295,
@@ -6567,8 +6573,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 296,
@@ -6583,8 +6589,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 297,
@@ -6599,8 +6605,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 298,
@@ -6615,8 +6621,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 299,
@@ -6631,8 +6637,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 300,
@@ -6647,8 +6653,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 301,
@@ -6663,8 +6669,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 302,
@@ -6679,8 +6685,8 @@
     "material": "100% Solid Pine Wood / Laser-Cut MDF Lattice Crate with Handles",
     "customizable": "Laser-Engraved Wooden Front Plaque / Tag + Ribbon Color Preference",
     "placeholder": "e.g. Royal Wedding Trousseau / Best Wishes from Sharma Family",
-    "price": 499,
-    "origPrice": 999
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 303,
@@ -6695,8 +6701,8 @@
     "material": "100% Hypoallergenic Non-Toxic Silicone / Waterproof Tyvek",
     "customizable": "Custom Text / Brand Slogan + Logo / Icons + Color Selection",
     "placeholder": "e.g. Music Fest VIP 2024 / Team Resilience",
-    "price": 129,
-    "origPrice": 249
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 304,
@@ -6711,8 +6717,8 @@
     "material": "100% Hypoallergenic Non-Toxic Silicone / Waterproof Tyvek",
     "customizable": "Custom Text / Brand Slogan + Logo / Icons + Color Selection",
     "placeholder": "e.g. Music Fest VIP 2024 / Team Resilience",
-    "price": 129,
-    "origPrice": 249
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 305,
@@ -6727,8 +6733,8 @@
     "material": "100% Hypoallergenic Non-Toxic Silicone / Waterproof Tyvek",
     "customizable": "Custom Text / Brand Slogan + Logo / Icons + Color Selection",
     "placeholder": "e.g. Music Fest VIP 2024 / Team Resilience",
-    "price": 129,
-    "origPrice": 249
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 306,
@@ -6743,8 +6749,8 @@
     "material": "100% Hypoallergenic Non-Toxic Silicone / Waterproof Tyvek",
     "customizable": "Custom Text / Brand Slogan + Logo / Icons + Color Selection",
     "placeholder": "e.g. Music Fest VIP 2024 / Team Resilience",
-    "price": 129,
-    "origPrice": 249
+    "price": null,
+    "origPrice": null
   },
   {
     "id": 307,
@@ -6759,8 +6765,8 @@
     "material": "100% Hypoallergenic Non-Toxic Silicone / Waterproof Tyvek",
     "customizable": "Custom Text / Brand Slogan + Logo / Icons + Color Selection",
     "placeholder": "e.g. Music Fest VIP 2024 / Team Resilience",
-    "price": 129,
-    "origPrice": 249
+    "price": null,
+    "origPrice": null
   }
 ];
 
@@ -6792,6 +6798,8 @@
     }
 
     // ── INITIALIZATION ──
+    let adminSyncListenersAttached = false;
+
     function initApp() {
       loadProductsData();
       updateUnpublishedUI();
@@ -6803,6 +6811,14 @@
       renderCategoriesGrid();
       setupDragDrop();
       updateBulkPreview();
+
+      if (!adminSyncListenersAttached) {
+        adminSyncListenersAttached = true;
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') fetchLiveProductsJson();
+        });
+        window.addEventListener('focus', () => fetchLiveProductsJson());
+      }
     }
 
     function loadProductsData() {
@@ -6828,8 +6844,8 @@
     }
 
     async function fetchLiveProductsJson() {
-      // If we already have unsaved local drafts, don't overwrite them
-      if (hasUnpublishedChanges) return;
+      // If we already have unsaved local drafts or an active publish, don't overwrite them
+      if (hasUnpublishedChanges || isPublishingToGitHub || pendingAutoPublish) return;
 
       const RAW_URL = 'https://raw.githubusercontent.com/azhar2006-collab/CazeeSpot/main/products.json?v=' + Date.now();
       const LOCAL_URL = 'products.json?v=' + Date.now();
@@ -6847,23 +6863,28 @@
         } catch(e) {}
       }
 
-      if (Array.isArray(liveData) && liveData.length > 0) {
+      if (Array.isArray(liveData) && liveData.length > 0 && !hasUnpublishedChanges && !isPublishingToGitHub && !pendingAutoPublish) {
         products = liveData.map(p => ({ ...p, inStock: p.inStock !== false }));
         saveProductsData(false); // save without marking unpublished
         renderStats();
         renderProductsTable();
         renderOosTable();
+        renderCategoriesGrid();
       }
     }
 
     function saveProductsData(markUnpublished = true) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(products));
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(products));
+      } catch (e) {
+        console.warn('LocalStorage quota exceeded, continuing with live publish', e);
+        showToast('⚠️', 'Browser cache full; publishing directly to live site…');
+      }
       if (markUnpublished) {
         setUnpublishedChanges(true);
-        // Check if auto-publish is enabled
         const ghCfg = getGitHubConfig();
         if (ghCfg.autoPublish && ghCfg.token) {
-          publishSilentlyToGitHub();
+          scheduleAutoPublish();
         }
       }
       renderStats();
@@ -6920,6 +6941,7 @@
       document.getElementById('topbarTitle').innerHTML = titles[pageId] || pageId;
 
       if (pageId === 'products') renderProductsTable();
+      if (pageId === 'add-product') updateLivePreview();
       if (pageId === 'out-of-stock') renderOosTable();
       if (pageId === 'categories') renderCategoriesGrid();
       if (pageId === 'bulk-update') updateBulkPreview();
@@ -7071,7 +7093,8 @@
           const inStock = p.inStock !== false;
           const isSelected = selectedIds.has(p.id);
           const dept = DEPT_MAP[p.dept] || { name: p.dept, color: 'var(--primary)', icon: 'fa-box' };
-          const discount = p.origPrice && p.origPrice > p.price ? Math.round((1 - p.price / p.origPrice) * 100) : 0;
+          const hasPrice = Number(p.price) > 0;
+          const discount = hasPrice && p.origPrice && p.origPrice > p.price ? Math.round((1 - p.price / p.origPrice) * 100) : 0;
           const imgSrc = p.image || 'polaroid_product.png';
 
           return `
@@ -7096,8 +7119,8 @@
               </td>
               <td>
                 <div class="price-cell">
-                  <span class="price-now">₹${p.price}</span>
-                  ${p.origPrice && p.origPrice > p.price ? `<span class="price-old">₹${p.origPrice}</span>` : ''}
+                  ${hasPrice ? `<span class="price-now">₹${p.price}</span>` : `<span style="color:var(--text-muted);font-size:0.8rem;">—</span>`}
+                  ${hasPrice && p.origPrice && p.origPrice > p.price ? `<span class="price-old">₹${p.origPrice}</span>` : ''}
                   ${discount > 0 ? `<span style="font-size:0.68rem;background:var(--success-bg);color:var(--success);font-weight:700;padding:2px 5px;border-radius:4px;margin-left:5px;">${discount}% OFF</span>` : ''}
                 </div>
               </td>
@@ -7346,7 +7369,7 @@
                   <i class="fas ${dept.icon}" style="margin-right:4px;"></i>${dept.name}
                 </span>
               </td>
-              <td><span class="price-now">₹${p.price}</span></td>
+              <td>${Number(p.price) > 0 ? `<span class="price-now">₹${p.price}</span>` : `<span style="color:var(--text-muted);font-size:0.8rem;">—</span>`}</td>
               <td><span class="toggle-text out">● Out of Stock</span></td>
               <td style="text-align:right;">
                 <button class="btn btn-success btn-xs" onclick="toggleSingleStock(${p.id}, true)">
@@ -7398,9 +7421,7 @@
         showToast('⚠️', 'Please select a valid image file');
         return;
       }
-      const reader = new FileReader();
-      reader.onload = function(event) {
-        const dataUrl = event.target.result;
+      const applyDataUrl = (dataUrl) => {
         if (target === 'form') {
           document.getElementById('form-image').value = dataUrl;
           document.getElementById('uploadPreviewBox').style.display = 'flex';
@@ -7412,6 +7433,44 @@
           document.getElementById('editPhotoPreview').src = dataUrl;
         }
         showToast('📸', `Photo "${file.name}" loaded successfully!`);
+      };
+
+      const reader = new FileReader();
+      reader.onload = function(event) {
+        const rawDataUrl = event.target.result;
+        if (file.type === 'image/svg+xml') {
+          applyDataUrl(rawDataUrl);
+          return;
+        }
+        // Resize & compress large phone/camera images so they fit localStorage & load fast on all devices
+        const img = new Image();
+        img.onload = function() {
+          try {
+            const MAX_DIM = 800;
+            let w = img.width;
+            let h = img.height;
+            if (w > MAX_DIM || h > MAX_DIM) {
+              if (w >= h) {
+                h = Math.round((h * MAX_DIM) / w);
+                w = MAX_DIM;
+              } else {
+                w = Math.round((w * MAX_DIM) / h);
+                h = MAX_DIM;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            const compressed = canvas.toDataURL('image/jpeg', 0.78);
+            applyDataUrl(compressed.length < rawDataUrl.length ? compressed : rawDataUrl);
+          } catch (err) {
+            applyDataUrl(rawDataUrl);
+          }
+        };
+        img.onerror = function() { applyDataUrl(rawDataUrl); };
+        img.src = rawDataUrl;
       };
       reader.readAsDataURL(file);
     }
@@ -7431,8 +7490,9 @@
       const code = document.getElementById('form-code').value.trim() || 'CODE-01';
       const deptKey = document.getElementById('form-dept').value;
       const dept = DEPT_MAP[deptKey] || { name: 'Custom Gifts' };
-      const price = document.getElementById('form-price').value || '499';
-      const origPrice = document.getElementById('form-origPrice').value || '999';
+      const rawPrice = parseFloat(document.getElementById('form-price').value);
+      const rawOrigPrice = parseFloat(document.getElementById('form-origPrice').value);
+      const hasPrice = Number.isFinite(rawPrice) && rawPrice > 0;
       const badge = document.getElementById('form-badge').value.trim() || '⭐ Best Seller';
       const desc = document.getElementById('form-desc').value.trim() || 'Personalized custom handcrafted gift product.';
       const img = document.getElementById('form-image').value.trim() || 'polaroid_product.png';
@@ -7441,8 +7501,8 @@
       document.getElementById('livePreviewName').textContent = name;
       document.getElementById('livePreviewCode').textContent = code;
       document.getElementById('livePreviewDept').textContent = dept.name;
-      document.getElementById('livePreviewPrice').textContent = '₹' + price;
-      document.getElementById('livePreviewOrigPrice').textContent = origPrice ? '₹' + origPrice : '';
+      document.getElementById('livePreviewPrice').textContent = hasPrice ? '₹' + rawPrice : '';
+      document.getElementById('livePreviewOrigPrice').textContent = hasPrice && Number.isFinite(rawOrigPrice) && rawOrigPrice > rawPrice ? '₹' + rawOrigPrice : '';
       document.getElementById('livePreviewBadge').textContent = badge;
       document.getElementById('livePreviewDesc').textContent = desc;
       document.getElementById('livePreviewImg').src = encodeURI(img);
@@ -7470,14 +7530,16 @@
       e.preventDefault();
       const name = document.getElementById('form-name').value.trim();
       const dept = document.getElementById('form-dept').value;
-      const price = parseFloat(document.getElementById('form-price').value);
+      const rawPrice = parseFloat(document.getElementById('form-price').value);
 
-      if (!name || !dept || isNaN(price) || price <= 0) {
-        showToast('⚠️', 'Please provide a valid Name, Category and Price');
+      if (!name || !dept) {
+        showToast('⚠️', 'Please provide a valid Name and Category');
         return;
       }
 
-      const origPrice = parseFloat(document.getElementById('form-origPrice').value) || price;
+      const price = Number.isFinite(rawPrice) && rawPrice > 0 ? rawPrice : null;
+      const rawOrig = parseFloat(document.getElementById('form-origPrice').value);
+      const origPrice = price !== null ? (Number.isFinite(rawOrig) && rawOrig > 0 ? rawOrig : price) : null;
       const code = document.getElementById('form-code').value.trim() || ('CS-' + Math.floor(100 + Math.random() * 900));
       const badge = document.getElementById('form-badge').value.trim() || '⭐ Best Seller';
       const material = document.getElementById('form-material').value.trim() || 'High Quality Handcrafted';
@@ -7514,7 +7576,7 @@
           inStock
         };
         products.unshift(newProduct);
-        logActivity('green', `Added new product "${name}" (${code}) @ ₹${price}`);
+        logActivity('green', price !== null ? `Added new product "${name}" (${code}) @ ₹${price}` : `Added new product "${name}" (${code})`);
         showToast('🎉', `New product "${name}" added to catalog!`);
       }
 
@@ -7532,8 +7594,8 @@
       document.getElementById('edit-name').value = p.name || '';
       document.getElementById('edit-code').value = p.code || '';
       document.getElementById('edit-dept').value = p.dept || '';
-      document.getElementById('edit-price').value = p.price || '';
-      document.getElementById('edit-origPrice').value = p.origPrice || p.price || '';
+      document.getElementById('edit-price').value = Number(p.price) > 0 ? p.price : '';
+      document.getElementById('edit-origPrice').value = Number(p.origPrice) > 0 ? p.origPrice : '';
       document.getElementById('edit-badge').value = p.badge || '';
       document.getElementById('edit-material').value = p.material || '';
       document.getElementById('edit-customizable').value = p.customizable || '';
@@ -7566,13 +7628,17 @@
       if (idx === -1) return;
 
       const name = document.getElementById('edit-name').value.trim();
-      const price = parseFloat(document.getElementById('edit-price').value);
+      const rawPrice = parseFloat(document.getElementById('edit-price').value);
       const dept = document.getElementById('edit-dept').value;
 
-      if (!name || isNaN(price) || price <= 0) {
-        showToast('⚠️', 'Please provide a valid Name and Price');
+      if (!name) {
+        showToast('⚠️', 'Please provide a valid Name');
         return;
       }
+
+      const price = Number.isFinite(rawPrice) && rawPrice > 0 ? rawPrice : null;
+      const rawOrig = parseFloat(document.getElementById('edit-origPrice').value);
+      const origPrice = price !== null ? (Number.isFinite(rawOrig) && rawOrig > 0 ? rawOrig : price) : null;
 
       products[idx] = {
         ...products[idx],
@@ -7580,7 +7646,7 @@
         code: document.getElementById('edit-code').value.trim(),
         dept,
         price,
-        origPrice: parseFloat(document.getElementById('edit-origPrice').value) || price,
+        origPrice,
         badge: document.getElementById('edit-badge').value.trim(),
         material: document.getElementById('edit-material').value.trim(),
         customizable: document.getElementById('edit-customizable').value.trim(),
@@ -7591,7 +7657,7 @@
       };
 
       saveProductsData();
-      logActivity('primary', `Edited "${name}" (₹${price})`);
+      logActivity('primary', price !== null ? `Edited "${name}" (₹${price})` : `Edited "${name}"`);
       showToast('✅', `Changes to "${name}" saved!`);
       closeEditModal();
       renderProductsTable();
@@ -7676,14 +7742,21 @@
           oldVal = p.inStock !== false ? '<span style="color:var(--success)">In Stock</span>' : '<span style="color:var(--danger)">Out of Stock</span>';
           newVal = '<span style="color:var(--success);font-weight:700;">In Stock</span>';
         } else {
-          oldVal = '₹' + p.price;
-          let calculated = p.price;
-          if (type === 'pct-inc') calculated = Math.round(p.price * (1 + val / 100));
-          else if (type === 'pct-dec') calculated = Math.max(1, Math.round(p.price * (1 - val / 100)));
-          else if (type === 'flat-inc') calculated = p.price + val;
-          else if (type === 'flat-dec') calculated = Math.max(1, p.price - val);
-          else if (type === 'exact-price') calculated = Math.max(1, val);
-          newVal = `<span style="color:var(--primary);font-weight:700;">₹${calculated}</span>`;
+          const basePrice = Number(p.price) || 0;
+          oldVal = basePrice > 0 ? ('₹' + basePrice) : '—';
+          if (type === 'exact-price') {
+            const calculated = Math.max(1, val);
+            newVal = `<span style="color:var(--primary);font-weight:700;">₹${calculated}</span>`;
+          } else if (basePrice <= 0) {
+            newVal = `<span style="color:var(--text-muted);">— (no price)</span>`;
+          } else {
+            let calculated = basePrice;
+            if (type === 'pct-inc') calculated = Math.round(basePrice * (1 + val / 100));
+            else if (type === 'pct-dec') calculated = Math.max(1, Math.round(basePrice * (1 - val / 100)));
+            else if (type === 'flat-inc') calculated = basePrice + val;
+            else if (type === 'flat-dec') calculated = Math.max(1, basePrice - val);
+            newVal = `<span style="color:var(--primary);font-weight:700;">₹${calculated}</span>`;
+          }
         }
 
         return `
@@ -7729,18 +7802,25 @@
         showToast('✅', `${targets.length} items in ${categoryName} restored In Stock`);
       } else {
         targets.forEach(p => {
-          let newPrice = p.price;
-          if (type === 'pct-inc') newPrice = Math.round(p.price * (1 + val / 100));
-          else if (type === 'pct-dec') newPrice = Math.max(1, Math.round(p.price * (1 - val / 100)));
-          else if (type === 'flat-inc') newPrice = p.price + val;
-          else if (type === 'flat-dec') newPrice = Math.max(1, p.price - val);
-          else if (type === 'exact-price') newPrice = Math.max(1, val);
+          const basePrice = Number(p.price) || 0;
+          let newPrice = basePrice;
+          if (type === 'exact-price') {
+            newPrice = Math.max(1, val);
+          } else if (basePrice <= 0) {
+            return;
+          } else {
+            if (type === 'pct-inc') newPrice = Math.round(basePrice * (1 + val / 100));
+            else if (type === 'pct-dec') newPrice = Math.max(1, Math.round(basePrice * (1 - val / 100)));
+            else if (type === 'flat-inc') newPrice = basePrice + val;
+            else if (type === 'flat-dec') newPrice = Math.max(1, basePrice - val);
+          }
 
-          if (updateOrig && p.origPrice) {
-            if (type === 'pct-inc') p.origPrice = Math.round(p.origPrice * (1 + val / 100));
-            else if (type === 'pct-dec') p.origPrice = Math.max(newPrice, Math.round(p.origPrice * (1 - val / 100)));
-            else if (type === 'flat-inc') p.origPrice = p.origPrice + val;
-            else if (type === 'flat-dec') p.origPrice = Math.max(newPrice, p.origPrice - val);
+          if (updateOrig && (p.origPrice || type === 'exact-price')) {
+            const baseOrig = Number(p.origPrice) || newPrice;
+            if (type === 'pct-inc') p.origPrice = Math.round(baseOrig * (1 + val / 100));
+            else if (type === 'pct-dec') p.origPrice = Math.max(newPrice, Math.round(baseOrig * (1 - val / 100)));
+            else if (type === 'flat-inc') p.origPrice = baseOrig + val;
+            else if (type === 'flat-dec') p.origPrice = Math.max(newPrice, baseOrig - val);
             else if (type === 'exact-price') p.origPrice = Math.round(newPrice * 1.8);
           }
           p.price = newPrice;
@@ -7854,6 +7934,7 @@
           localStorage.removeItem(STORAGE_KEY);
           localStorage.removeItem(ACTIVITY_KEY);
           localStorage.removeItem(SETTINGS_KEY);
+          localStorage.removeItem(UNPUBLISHED_KEY);
           window.location.reload();
         }
       });
@@ -7902,7 +7983,7 @@
         repo: 'azhar2006-collab/CazeeSpot',
         branch: 'main',
         token: '',
-        autoPublish: false
+        autoPublish: true
       };
       try {
         const saved = JSON.parse(localStorage.getItem(GH_CONFIG_KEY) || '{}');
@@ -8100,8 +8181,15 @@
         return;
       }
 
-      // Save token for future 1-click publishing
+      // Save token for future 1-click and auto-publishing
       saveGitHubConfig({ ...cfg, token });
+
+      // Cancel any queued silent auto-publish so manual publish takes priority cleanly
+      if (autoPublishTimer) {
+        clearTimeout(autoPublishTimer);
+        autoPublishTimer = null;
+      }
+      pendingAutoPublish = false;
 
       // Start UI Progress
       const btn = document.getElementById('btnExecutePublish');
@@ -8111,71 +8199,19 @@
       const progBox = document.getElementById('modalPubProgress');
       progBox.style.display = 'block';
 
+      isPublishingToGitHub = true;
       try {
-        // Step 1: Connect & Get SHA of products.json
-        setPubStep(1, 'active', '1. Connecting to GitHub repository...');
-        let existingSha = null;
-
-        const getRes = await fetch(`https://api.github.com/repos/${repo}/contents/products.json?ref=${branch}&t=${Date.now()}`, {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Accept': 'application/vnd.github.v3+json'
-          }
-        });
-
-        if (getRes.ok) {
-          const fileData = await getRes.json();
-          existingSha = fileData.sha;
-          setPubStep(1, 'done', '1. Connected to GitHub (SHA verified)');
-        } else if (getRes.status === 404) {
-          // File does not exist yet on repo, will create
-          setPubStep(1, 'done', '1. Connected to GitHub (creating products.json)');
-        } else if (getRes.status === 401 || getRes.status === 403) {
-          throw new Error('Invalid or expired GitHub token. Ensure your token has "repo" scope.');
-        } else {
-          throw new Error(`GitHub returned status ${getRes.status}: ${getRes.statusText}`);
-        }
-
-        // Step 2: Prepare JSON content
-        setPubStep(2, 'active', '2. Preparing clean UTF-8 products catalog...');
-        const jsonString = JSON.stringify(products, null, 2);
-        const base64Content = toBase64Utf8(jsonString);
-        setPubStep(2, 'done', `2. Prepared ${products.length} products (${(jsonString.length/1024).toFixed(1)} KB)`);
-
-        // Step 3: Commit to GitHub via PUT
-        setPubStep(3, 'active', '3. Committing to main branch...');
-        const putPayload = {
-          message: `Update products catalog from Admin Panel [${products.length} items, ${products.filter(p=>p.inStock!==false).length} in stock]`,
-          content: base64Content,
-          branch: branch
-        };
-        if (existingSha) putPayload.sha = existingSha;
-
-        const putRes = await fetch(`https://api.github.com/repos/${repo}/contents/products.json`, {
-          method: 'PUT',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-            'Accept': 'application/vnd.github.v3+json'
-          },
-          body: JSON.stringify(putPayload)
-        });
-
-        if (!putRes.ok) {
-          const putErr = await putRes.json().catch(() => ({}));
-          throw new Error(putErr.message || `Commit failed with HTTP ${putRes.status}`);
-        }
-
-        const commitData = await putRes.json();
-        setPubStep(3, 'done', `3. Committed commit ${commitData.commit ? commitData.commit.sha.slice(0,7) : 'OK'}`);
+        const msg = `Update products catalog from Admin Panel [${products.length} items, ${products.filter(p=>p.inStock!==false).length} in stock]`;
+        await commitCatalogToGitHub(repo, branch, token, msg, 0, setPubStep);
 
         // Step 4: Finished!
-        setPubStep(4, 'done', '4. Live! All visitor devices worldwide will see changes in ~30 seconds!');
+        setPubStep(4, 'done', '4. Live! All visitor devices worldwide will see changes immediately!');
         document.getElementById('modalPubStatusTitle').textContent = '🎉 Successfully Published to Live Website!';
         document.getElementById('modalPubSpinner').style.display = 'none';
 
-        // Clear unpublished state
-        setUnpublishedChanges(false);
+        if (!pendingAutoPublish) {
+          setUnpublishedChanges(false);
+        }
         logActivity('green', `Published ${products.length} products to live website on GitHub`);
         showToast('🎉', 'Published live to all devices worldwide!');
 
@@ -8190,42 +8226,119 @@
         btn.innerHTML = '<i class="fas fa-rotate-left"></i> Retry Publish';
         errBox.style.display = 'block';
         errBox.innerHTML = `<i class="fas fa-circle-xmark"></i> Publish Failed: ${errHtml(err.message)}`;
+      } finally {
+        isPublishingToGitHub = false;
+        if (pendingAutoPublish) {
+          publishSilentlyToGitHub();
+        }
       }
+    }
+
+    function scheduleAutoPublish() {
+      if (autoPublishTimer) clearTimeout(autoPublishTimer);
+      pendingAutoPublish = true;
+      autoPublishTimer = setTimeout(() => {
+        autoPublishTimer = null;
+        publishSilentlyToGitHub();
+      }, 350);
+    }
+
+    async function commitCatalogToGitHub(repo, branch, token, commitMessage, attempt = 0, onStep = null) {
+      if (onStep) onStep(1, 'active', '1. Connecting to GitHub repository...');
+      const getRes = await fetch(`https://api.github.com/repos/${repo}/contents/products.json?ref=${branch}&t=${Date.now()}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Accept': 'application/vnd.github.v3+json'
+        }
+      });
+
+      let existingSha = null;
+      if (getRes.ok) {
+        const fileData = await getRes.json();
+        existingSha = fileData.sha;
+        if (onStep) onStep(1, 'done', '1. Connected to GitHub (SHA verified)');
+      } else if (getRes.status === 404) {
+        if (onStep) onStep(1, 'done', '1. Connected to GitHub (creating products.json)');
+      } else {
+        if (getRes.status === 401 || getRes.status === 403) {
+          throw new Error('Invalid or expired GitHub token. Ensure your token has "repo" scope.');
+        }
+        throw new Error(`GitHub returned status ${getRes.status}: ${getRes.statusText}`);
+      }
+
+      if (onStep) onStep(2, 'active', '2. Preparing clean UTF-8 products catalog...');
+      const jsonString = JSON.stringify(products, null, 2);
+      const base64Content = toBase64Utf8(jsonString);
+      if (onStep) onStep(2, 'done', `2. Prepared ${products.length} products (${(jsonString.length/1024).toFixed(1)} KB)`);
+
+      if (onStep) onStep(3, 'active', '3. Committing to main branch...');
+      const putPayload = {
+        message: commitMessage,
+        content: base64Content,
+        branch: branch
+      };
+      if (existingSha) putPayload.sha = existingSha;
+
+      const putRes = await fetch(`https://api.github.com/repos/${repo}/contents/products.json`, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          'Accept': 'application/vnd.github.v3+json'
+        },
+        body: JSON.stringify(putPayload)
+      });
+
+      if (putRes.status === 409 && attempt < 2) {
+        // SHA changed concurrently on another device or rapid edit; retry with fresh SHA
+        return commitCatalogToGitHub(repo, branch, token, commitMessage, attempt + 1, onStep);
+      }
+
+      if (!putRes.ok) {
+        const putErr = await putRes.json().catch(() => ({}));
+        throw new Error(putErr.message || `Commit failed with HTTP ${putRes.status}`);
+      }
+
+      const commitData = await putRes.json();
+      if (onStep) onStep(3, 'done', `3. Committed commit ${commitData.commit ? commitData.commit.sha.slice(0,7) : 'OK'}`);
+      return commitData;
     }
 
     async function publishSilentlyToGitHub() {
       const cfg = getGitHubConfig();
-      if (!cfg.token) return;
+      if (!cfg.token) {
+        pendingAutoPublish = false;
+        return;
+      }
+      if (isPublishingToGitHub) {
+        pendingAutoPublish = true;
+        return;
+      }
+
+      isPublishingToGitHub = true;
+      pendingAutoPublish = false;
+
       try {
         const repo = cfg.repo || 'azhar2006-collab/CazeeSpot';
         const branch = cfg.branch || 'main';
+        const inStockCount = products.filter(p => p.inStock !== false).length;
+        const msg = `Auto-publish products catalog [${products.length} items, ${inStockCount} in stock]`;
 
-        const getRes = await fetch(`https://api.github.com/repos/${repo}/contents/products.json?ref=${branch}&t=${Date.now()}`, {
-          headers: { 'Authorization': `Bearer ${cfg.token}`, 'Accept': 'application/vnd.github.v3+json' }
-        });
-        const fileData = getRes.ok ? await getRes.json() : {};
-        const jsonString = JSON.stringify(products, null, 2);
-        const base64Content = toBase64Utf8(jsonString);
+        await commitCatalogToGitHub(repo, branch, cfg.token, msg);
 
-        const putPayload = {
-          message: `Auto-publish products catalog [${products.length} items]`,
-          content: base64Content,
-          branch: branch
-        };
-        if (fileData.sha) putPayload.sha = fileData.sha;
-
-        const putRes = await fetch(`https://api.github.com/repos/${repo}/contents/products.json`, {
-          method: 'PUT',
-          headers: { 'Authorization': `Bearer ${cfg.token}`, 'Content-Type': 'application/json', 'Accept': 'application/vnd.github.v3+json' },
-          body: JSON.stringify(putPayload)
-        });
-
-        if (putRes.ok) {
+        if (!pendingAutoPublish) {
           setUnpublishedChanges(false);
-          logActivity('green', 'Auto-published catalog changes to GitHub');
+          logActivity('green', `Auto-published ${products.length} products live to all devices`);
+          showToast('🚀', 'Synced live to all devices!');
         }
       } catch(e) {
         console.warn('Auto-publish failed, changes preserved locally', e);
+        showToast('⚠️', `Auto-sync failed (${e.message}). Click "Publish Now" to retry.`);
+      } finally {
+        isPublishingToGitHub = false;
+        if (pendingAutoPublish) {
+          publishSilentlyToGitHub();
+        }
       }
     }
 
